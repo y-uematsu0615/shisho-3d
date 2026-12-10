@@ -5787,7 +5787,7 @@ requestAnimationFrame(tick);
 </style>
 <script>
 // ---- 損傷の進行 (BPB-400M only): シールリング損傷 → 浸水 → 腐食 → 固着.
-// Stages and their order: 土木研究所「支承部の損傷メカニズムに基づく診断及び措置方法に関する研究」(可動部の損傷段階, 仮説).
+// Stages and their order: 土木研究所「支承部の損傷メカニズムに基づく診断及び措置方法に関する研究」(可動部の損傷段階, 仮説). Its subjects are BP-A and rubber bearings, not BP-B (YORU 2026-12-10): applied here by analogy.
 // Where the water comes from (桁端側 = Blender +y, along the underside of the upper shoe), how far and how fast the rust
 // spreads are estimates. Rust and water are drawn thicker than they are (the plate-to-pot gap is 0.5 mm a side).
 // Everything is built here at run time; the model and the shared template are untouched. Coordinates: Blender mm.
@@ -5815,7 +5815,7 @@ requestAnimationFrame(tick);
       "④ すき間が錆で埋まると中間プレートが下沓に固着し、ゴムプレートが働けなくなる（回転機能の喪失）。",
       "⑤ 滑り板（PTFE）を囲む中間プレートの縁（高さ2.8mm）が錆で欠けると、滑り板を横から押さえるものがなくなる。PTFEは圧縮されると横へ流れる材料なので、荷重（面圧約26N/mm²）で欠けた側へはみ出し、薄くなる。",
       "⑥ 桁の温度伸縮で上沓が橋軸方向に動くたびに、押さえのない滑り板が引きずり出され、最後は抜け落ちる。上沓はPTFEが出ていた1.2mm分下がり、中間プレートに直接乗る。"],
-    note: "段階と順序は土木研究所の研究（可動部の損傷段階、仮説として提示）による。水の入り方（桁端側から上沓の下面を伝う）、錆の広がり方と速さは推定。錆と水の厚さは見やすく誇張。⑤⑥は講師の想定による段階で、文献の裏付けはまだない。はみ出し量、中間プレートの縁と下沓のふちの欠け方、抜け出す向きと速さは推定。⑥の上沓の動きは±6mmに縮めて表示（実際は最大±55mm）。時間の長さは実際の年数とは関係ない。同じ資料が挙げる「すべり機能の喪失」は、BPBのすべり面（ステンレス板と滑り板）に錆がどう効くかが資料にないため表示していない。" });
+    note: "①〜④の段階と順序は、土木研究所の研究（BP・A支承とゴム支承を対象にした可動部の損傷段階、仮説として提示）をBP・Bに当てはめたもの。水の入り方（桁端側から上沓の下面を伝う）、錆の広がり方と速さは推定。錆と水の厚さは見やすく誇張。⑤〜⑦は講師の想定による段階で、文献の裏付けはまだない。はみ出し量、中間プレートの縁と下沓のふちの欠け方、抜け出す向きと速さは推定。⑥の上沓の動きは±6mmに縮めて表示（実際は最大±55mm）。時間の長さは実際の年数とは関係ない。同じ資料が挙げる「すべり機能の喪失」は、BPBのすべり面（ステンレス板と滑り板）に錆がどう効くかが資料にないため表示していない。" });
   { const o = document.createElement("option"); o.value = "dmg"; o.textContent = "損傷の進行（腐食→固着）"; behSel.appendChild(o); }
 
   // ---- UI: stage chips + one-line caption at the top of the stage
