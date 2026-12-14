@@ -56,9 +56,9 @@ h2 small { font-size: 12px; font-weight: 400; color: var(--muted); }
   </header>
   <section class="off" aria-label="オフライン保存">
     <div class="off-row"><button id="saveAll" type="button">全モデルをオフライン保存</button><span class="st" id="st">確認中…</span></div>
-    <div class="note">ネットにつながっている所で一度押すと、以後は機内モードでも開けます（合計 約 90 MB）。iPad・iPhone は、共有ボタン →「ホーム画面に追加」してから保存してください。Safari のタブのままだと、しばらく開かないと iOS が保存を消すことがあります。</div>
+    <div class="note">ネットにつながっている所で一度押すと、以後は機内モードでも開けます（合計 約 100 MB）。iPad・iPhone は、共有ボタン →「ホーム画面に追加」してから保存してください。Safari のタブのままだと、しばらく開かないと iOS が保存を消すことがあります。</div>
   </section>
-  <h2>実寸図面モデル <small>日本支承協会 標準設計図の寸法</small></h2>
+  <h2>実寸図面モデル <small>日本支承協会 標準設計図などの寸法</small></h2>
   <main class="grid">
     <a class="card" href="BPB-400M.html" data-f="BPB-400M.html">
       <img src="thumbs/BPB-400M.jpg" alt="" loading="lazy" width="480" height="358">
@@ -67,6 +67,15 @@ h2 small { font-size: 12px; font-weight: 400; color: var(--muted); }
         <div class="code">BP・B-400M<span class="tag mov">可動</span></div>
         <div class="spec">R 400 kN ／ 全移動可能量 110 mm</div>
         <div class="beh">挙動：鉛直・橋軸方向の移動・橋軸直角・上揚力・回転</div>
+      </div>
+    </a>
+    <a class="card" href="BPB-5000-2dir.html" data-f="BPB-5000-2dir.html">
+      <img src="thumbs/BPB-5000-2dir.jpg" alt="" loading="lazy" width="480" height="358">
+      <div class="body">
+        <div class="kind">2方向移動型 密閉ゴム支承板支承</div>
+        <div class="code">BP・B 5000kN<span class="tag mov">可動</span></div>
+        <div class="spec">R 5000 kN ／ 全移動可能量 橋軸・橋直 ±300 mm</div>
+        <div class="beh">分解・断面のみ（挙動なし）</div>
       </div>
     </a>
     <a class="card" href="BPB-400F.html" data-f="BPB-400F.html">
@@ -289,7 +298,7 @@ h2 small { font-size: 12px; font-weight: 400; color: var(--muted); }
   <div class="how"><b>使い方：</b>この URL を送れば、Claude もログインも不要で開けます。横向きにすると模型が大きく表示されます。モデルを直したときは同じ URL のまま更新され、保存済みのものも次にネットにつないだとき自動で新しくなります。</div>
 </div>
 <script>
-const MODELS = ["BPB-400M.html", "BPB-400M-damage.html", "BP-A-damage.html", "BPB-400F.html", "RB-500F.html", "RB-430M.html", "mageba.html", "maurer-joint.html", "maurer-swivel.html", "S01.html", "S04.html", "S05.html", "S06.html", "S07.html", "S08.html", "S09.html", "S10.html", "S11.html", "S12.html", "S13.html", "S14.html", "S16.html", "S17.html", "S18.html"];
+const MODELS = ["BPB-400M.html", "BPB-5000-2dir.html", "BPB-400M-damage.html", "BP-A-damage.html", "BPB-400F.html", "RB-500F.html", "RB-430M.html", "mageba.html", "maurer-joint.html", "maurer-swivel.html", "S01.html", "S04.html", "S05.html", "S06.html", "S07.html", "S08.html", "S09.html", "S10.html", "S11.html", "S12.html", "S13.html", "S14.html", "S16.html", "S17.html", "S18.html"];
 const btn = document.getElementById('saveAll'), st = document.getElementById('st');
 const ok = 'serviceWorker' in navigator && 'caches' in window && (location.protocol === 'https:' || location.hostname === 'localhost');
 async function cacheName() { const ks = await caches.keys(); return ks.filter(k => k.startsWith('shisho-')).pop() || null; }
