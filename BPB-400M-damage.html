@@ -71,6 +71,8 @@ aside > * { flex: none; }   /* keep the detail text from collapsing under the li
 .detail .mat { font-family: var(--font-data); font-size: 12px; color: var(--muted); }
 .detail p { margin: 8px 0 0; line-height: 1.7; font-size: 13px; }
 .detail .ghost-btn { margin-top: 10px; }
+.detail .detail-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.detail p.none { margin: 0; color: var(--muted); }
 .sched-head { padding: 10px 16px 6px; font-size: 11px; letter-spacing: .12em; color: var(--muted); }
 ul { list-style: none; margin: 0; padding: 0 8px 12px; }
 li {
@@ -179,6 +181,7 @@ li[aria-selected="true"] { background: color-mix(in srgb, var(--accent) 16%, tra
           <button id="play" type="button" aria-pressed="false">分解を再生</button>
           <button id="spin" type="button" aria-pressed="false">自動回転</button>
           <button id="cut" type="button" aria-pressed="false">断面：なし</button>
+          <button id="colour" type="button" aria-pressed="false">色分け</button>
         </div>
         <label class="beh" id="behWrap" hidden>挙動 <select id="beh"><option value="">なし</option></select></label>
         <button id="behTxt" type="button" aria-pressed="false" hidden>解説</button>
@@ -5310,7 +5313,7 @@ const renderer = new THREE.WebGLRenderer({ canvas, antialias: !LITE0, alpha: tru
 renderer.setPixelRatio(Math.min(devicePixelRatio, matchMedia("(pointer: coarse)").matches ? 2 : 1.5));
 renderer.outputEncoding = THREE.sRGBEncoding;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 0.85;
+renderer.toneMappingExposure = CFG.bright ? 1.0 : 0.85;
 renderer.physicallyCorrectLights = true;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -5327,6 +5330,8 @@ sun.shadow.mapSize.set(2048, 2048);
 Object.assign(sun.shadow.camera, { left: -1.5, right: 1.5, top: 1.5, bottom: -1.5, near: 0.1, far: 8 });
 sun.shadow.bias = -0.0003;
 scene.add(sun);
+// CFG.bright: a sky/ground fill so faces turned away from the sun do not go nearly black
+if (CFG.bright) scene.add(new THREE.HemisphereLight(0xf4f6f8, 0x6a7078, 0.9));
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(6, 6), new THREE.ShadowMaterial({ opacity: 0.2 }));
 ground.rotation.x = -Math.PI / 2; ground.position.y = CFG.ground; ground.receiveShadow = true;
 scene.add(ground);
@@ -5349,7 +5354,7 @@ const PART_KEYS = Object.keys(PARTS);
 const isRubber = mat => !!(mat && mat.metalness < 0.5 && mat.color.getHSL({}).l < 0.08);
 function partColour(part, mat) {
   const i = Math.max(0, PART_KEYS.indexOf(String(part)));
-  const rubber = isRubber(mat);
+  const rubber = isRubber(mat && mat.userData && mat.userData.look0 ? mat.userData.look0 : mat);
   if (rubber && CFG.rubberCap === "solid") return new THREE.Color("#100d0b");   // laminated bearings: rubber reads as one dark mass, steel stays hatched
   return new THREE.Color().setHSL((0.08 + i * 0.381966) % 1, rubber ? 0.35 : 0.55, rubber ? 0.24 : 0.6);
 }
@@ -5388,6 +5393,12 @@ new THREE.GLTFLoader().parse(glbBuffer(), "", gltf => {
     o.material = o.material.clone();
     // metals are lit almost only by reflections, so they need more of the environment than paint and rubber
     o.material.envMapIntensity = o.material.metalness > 0.5 ? 1.5 : 0.6;
+    o.userData.look0 = { color: o.material.color.clone(), metalness: o.material.metalness, roughness: o.material.roughness };
+    if (CFG.edges) {   // thin outline on the hard edges so neighbouring parts of the same colour stay apart
+      const ln = new THREE.LineSegments(new THREE.EdgesGeometry(o.geometry, 35),
+        new THREE.LineBasicMaterial({ color: 0x1b1f24, transparent: true, opacity: 0.8, clippingPlanes: CLIP }));
+      ln.userData.cap = true; ln.userData.edge = true; ln.raycast = () => {}; o.add(ln);
+    }
   });
   if (gltf.scenes && gltf.scenes[0] && gltf.scenes[0].userData.explode_end) F1 = +gltf.scenes[0].userData.explode_end;
   root.children.forEach(o => {
@@ -5445,6 +5456,7 @@ const VIEWS = {
   top:    { az: 0,           el: Math.PI / 2 - 0.001 },
   bottom: { az: 0,           el: -Math.PI / 2 + 0.001 },
   iso:    { az: Math.PI / 4, el: 0.45 },
+  high:   { az: Math.PI / 4, el: 0.95 },   // 挙動 only: looking down at sliding in plan
 };
 const liftOf = v => CFG.y0 + v * (CFG.y1 - CFG.y0);
 let camAnim = null;
@@ -5515,8 +5527,10 @@ for (const [k, p] of Object.entries(PARTS)) {
     <div class="nm"><div>${p.name}</div><div>${p.mat}</div></div>
     <div class="qty">×${p.qty}</div>`;
   const key = isNaN(+k) ? k : +k;   // "5r": a sub-part shown under its parent's number (p.label)
-  li.addEventListener("click", () => { ghost = true; select(key); });
-  li.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); ghost = true; select(key); } });
+  // clicking the selected part again clears the selection
+  const pickLi = () => { if (selected === key) select(null); else { ghost = true; select(key); } };
+  li.addEventListener("click", pickLi);
+  li.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pickLi(); } });
   list.appendChild(li);
 }
 // while a section is shown, each list balloon is filled with that part's cut colour (a legend for the section)
@@ -5526,18 +5540,43 @@ function paintBalloons() {
     const n = nodes.find(n => String(n.part) === k);
     let mat = null; if (n) n.obj.traverse(o => { if (!mat && o.isMesh && !o.userData.cap) mat = o.material; });
     const c = partColour(k, mat);
-    b.style.background = cutIdx ? "#" + c.getHexString() : "";
-    b.style.color = cutIdx ? (c.getHSL({}).l > 0.45 ? "#111" : "#fff") : "";
-    b.style.borderColor = cutIdx ? "transparent" : "";
+    const on = cutIdx || colourMode;
+    b.style.background = on ? "#" + c.getHexString() : "";
+    b.style.color = on ? (c.getHSL({}).l > 0.45 ? "#111" : "#fff") : "";
+    b.style.borderColor = on ? "transparent" : "";
   }
 }
+// 色分け: every part takes its section colour (the list balloons too), so parts of the same steel can be told apart
+let colourMode = false;
+const colourBtn = document.getElementById("colour");
+function setColour(on) {
+  colourMode = on; colourBtn.setAttribute("aria-pressed", String(on));
+  for (const n of nodes) n.obj.traverse(o => {
+    if (!o.isMesh || o.userData.cap || !o.userData.look0) return;
+    const l0 = o.userData.look0;
+    // lit colours come out lighter than the flat balloon colour (tone mapping): darken and keep reflections low
+    if (on) { const c = partColour(n.part, o.material).convertSRGBToLinear().multiplyScalar(0.55); o.material.color.copy(c);
+              o.material.metalness = 0.0; o.material.roughness = 0.6; o.material.envMapIntensity = 0.35; }
+    else { o.material.color.copy(l0.color); o.material.metalness = l0.metalness; o.material.roughness = l0.roughness;
+           o.material.envMapIntensity = l0.metalness > 0.5 ? 1.5 : 0.6; }
+  });
+  paintBalloons(); dirty = true;
+}
+colourBtn.addEventListener("click", () => setColour(!colourMode));
 function select(k) {
-  selected = k;
-  const p = PARTS[k];
-  detail.innerHTML = `<h2><span class="balloon">${p.label || k}</span>${p.name}</h2>
-    <div class="mat">${p.mat}　数量 ${p.qty}${p.kg == null ? "" : "　" + p.kg.toFixed(1) + " kg"}</div><p>${p.text}</p>
-    <button type="button" class="ghost-btn" id="ghostBtn" aria-pressed="${ghost}">${ghost ? "全体を表示" : "この部品の場所を表示"}</button>`;
-  document.getElementById("ghostBtn").addEventListener("click", () => { ghost = !ghost; select(selected); });
+  selected = k = (k == null || !(k in PARTS)) ? null : k;
+  if (k == null) {   // nothing selected: no tint, nothing faded
+    ghost = false;
+    detail.innerHTML = `<p class="none">部品をクリック（タップ）すると、その部品の説明を表示します。</p>`;
+  } else {
+    const p = PARTS[k];
+    detail.innerHTML = `<h2><span class="balloon">${p.label || k}</span>${p.name}</h2>
+      <div class="mat">${p.mat}　数量 ${p.qty}${p.kg == null ? "" : "　" + p.kg.toFixed(1) + " kg"}</div><p>${p.text}</p>
+      <div class="detail-btns"><button type="button" class="ghost-btn" id="ghostBtn" aria-pressed="${ghost}">${ghost ? "全体を表示" : "この部品の場所を表示"}</button>
+      <button type="button" class="ghost-btn" id="clearBtn">選択を解除</button></div>`;
+    document.getElementById("ghostBtn").addEventListener("click", () => { ghost = !ghost; select(selected); });
+    document.getElementById("clearBtn").addEventListener("click", () => select(null));
+  }
   for (const li of list.children) li.setAttribute("aria-selected", String(li.id === "part-" + k));
   const accent = new THREE.Color(css("--accent"));
   for (const n of nodes) n.obj.traverse(o => {
@@ -5548,6 +5587,7 @@ function select(k) {
     const faded = ghost && !on;
     o.material.transparent = faded; o.material.opacity = faded ? 0.07 : 1; o.material.depthWrite = !faded;
     o.castShadow = !faded;
+    for (const ch of o.children) if (ch.userData.edge) ch.visible = !faded;
   });
 }
 const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
@@ -5559,11 +5599,13 @@ canvas.addEventListener("pointerup", e => {
   ptr.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
   ray.setFromCamera(ptr, camera);
   const hit = ray.intersectObjects(nodes.map(n => n.obj), true)
-    .filter(h => !h.object.userData.cap && (cutIdx === 0 || CLIP[0].distanceToPoint(h.point) >= 0))[0];
-  if (!hit) return;
+    .filter(h => !h.object.userData.cap && (cutIdx === 0 || CLIP[0].distanceToPoint(h.point) >= 0))
+    .filter(h => { for (let o = h.object; o; o = o.parent) if (!o.visible) return false; return true; })[0];   // the raycaster ignores .visible
+  if (!hit) { select(null); return; }   // a click on empty space clears the selection
   let o = hit.object; while (o.parent && !nodes.find(n => n.obj === o)) o = o.parent;
   const n = nodes.find(n => n.obj === o);
-  if (n) { select(n.part); document.getElementById("part-" + n.part).scrollIntoView({ block: "nearest" }); }
+  if (n && n.part === selected) select(null);   // the selected part again: clear
+  else if (n) { select(n.part); document.getElementById("part-" + n.part).scrollIntoView({ block: "nearest" }); }
 });
 function resize() {
   const w = canvas.clientWidth, h = canvas.clientHeight;
@@ -5571,7 +5613,8 @@ function resize() {
     renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); dirty = true;
   }
 }
-matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => selected && select(selected));
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => selected != null && select(selected));
+addEventListener("keydown", e => { if (e.key === "Escape" && selected != null) select(null); });
 for (const fn of ["applyExplode", "select"]) {   // both move parts or change materials and shadows
   const f = window[fn];
   window[fn] = function () { const r = f.apply(this, arguments); dirty = true; renderer.shadowMap.needsUpdate = true; return r; };
@@ -5655,6 +5698,20 @@ function behFrame(now) {
     if (!n.c0 && (beh.also || beh.deforms)) n.c0 = new THREE.Box3().setFromObject(n.obj).getCenter(new THREE.Vector3());
     const nm = n.obj.name, moving = (reM && reM.test(nm)) || (reR && reR.test(nm));
     if (moving) { const p = n.base.clone(); xf(p); n.obj.position.copy(p); if (rot) n.obj.quaternion.premultiply(q); }
+    // beh.moves: extra translations on their own phase (ph, in cycles), added up, e.g. two sliding surfaces
+    // 90 degrees apart so that the top plate runs round a circle
+    // m.keys = [[phase, [x, y, z]], ...] (Blender mm, phases 0..1 rising): a path instead of a sine, eased between keys
+    for (const m of beh.moves || []) if (new RegExp(m.re).test(nm)) {
+      if (m.keys) {
+        const k = m.keys; let i = 0; while (i < k.length - 2 && ph >= k[i + 1][0]) i++;
+        let u = Math.min(1, Math.max(0, (ph - k[i][0]) / Math.max(1e-6, k[i + 1][0] - k[i][0]))); u = u * u * (3 - 2 * u);
+        n.obj.position.add(b2t(k[i][1]).lerp(b2t(k[i + 1][1]), u));
+      } else {
+        // m.f = cycles per period (shaking); m.env = swell and die away over the period, so the loop starts and ends at rest
+        const e = m.env ? Math.pow(Math.sin(Math.PI * ph), 2) : 1;
+        n.obj.position.add(b2t(m.t).multiplyScalar(e * Math.sin(((m.f || 1) * ph + (m.ph || 0)) * 2 * Math.PI)));
+      }
+    }
     // steel shims inside a laminate: each one takes the share of the movement/rotation that belongs to its height,
     // as a rigid body (the rotation is spread evenly over the rubber layers, so shim k tilts k/n of the total)
     const rigid = beh.rigid && beh.dz && new RegExp(beh.rigid).test(nm);
@@ -5702,6 +5759,9 @@ function setBehaviour(key) {
   if (beh && beh.deforms) for (const sp of beh.deforms) for (const n of nodes) if (new RegExp(sp.re).test(n.obj.name)) deformRubber(n, null);
   beh = BEH.find(b => b.key === key) || null;
   behSel.value = beh ? beh.key : "";
+  // beh.hide: parts taken away for this mode (e.g. a stopper that comes off in a large earthquake); shown again on the next mode
+  for (const n of nodes) if (n.behHid) { n.obj.visible = true; n.behHid = false; }
+  if (beh && beh.hide) { const re = new RegExp(beh.hide); for (const n of nodes) if (re.test(n.obj.name)) { n.obj.visible = false; n.behHid = true; } }
   behInfo.hidden = !beh || !behShow; behTxt.hidden = !beh;
   if (beh) {
     stopPlay(); if (explode) setExplode(0);
@@ -5798,7 +5858,7 @@ requestAnimationFrame(tick);
     { label: "② 浸水", dur: 6, cap: "② 上沓の下面を伝った水が、欠けた所からすき間に入る" },
     { label: "③ 腐食", dur: 9, cap: "③ すき間の中から錆が広がり、反対側まで回り込む。中間プレートが動ける量が減る" },
     { label: "④ 固着", dur: 5, cap: "④ 錆で中間プレートが下沓に固着し、桁が回転しようとしても傾けない（回転機能の喪失）" },
-    { label: "⑤ 錆汁の流出", dur: 10, cap: "⑤（ここからは支承交換をせず放置した場合の想定）入り続ける水が錆を流し出し、錆汁になって下沓の外へ流れる。濡れた側は削れた分が空洞になって広がり、反対側は錆が詰まったまま" },
+    { label: "⑤ 錆の流出", dur: 10, cap: "⑤（ここからは支承交換をせず放置した場合の想定）入り続ける水が錆を流し出し、濡れた側は削れた分が空洞になって広がる。反対側は錆が詰まったまま" },
     { label: "⑥ 縁の欠損・はみ出し", dur: 9, cap: "⑥ 中間プレートの縁（滑り板を囲む部分）と下沓のふちが、濡れた側から錆で欠ける。押さえを失った滑り板が荷重でその側へはみ出す" },
     { label: "⑦ 滑り板の抜け落ち", dur: 11, cap: "⑦ 桁の伸び縮みで上沓が前後に動くたびに滑り板が引きずり出され、抜け落ちる。上沓は中間プレートに直接乗る（鋼どうしの接触）" },
     { label: "⑧ 中間プレートのずれ", dur: 13, cap: "⑧ 滑り板が無くなり上沓と中間プレートが鋼どうしで擦れるので、上沓の往復に中間プレートが引きずられ、空洞の広がった濡れた側へずれる。往復のたびに小さく傾いては戻る（がたつき）。反対側は錆が割れてすき間が開き、ゴムプレートと圧縮リングがはみ出し、曲げられたゴムに亀裂が入る" },
@@ -5961,31 +6021,17 @@ requestAnimationFrame(tick);
     if (k <= 0 || w.y < 0.003 || r < 0.062) return;   // top face (lathe rings every 4 mm), from just inside the plate's new edge
     w.y += 0.009 * k * sm((r - 0.062) / 0.012); const r2 = r + 0.0015 * k * sm((r - 0.07) / 0.008); w.x *= r2 / r; w.z *= r2 / r;
   });
+  // YORU 2026-12-16 「圧縮リングはもっとせり出すように」: up through the opened gap past the pot rim (z47), then out over it
+  const RING_UP = 24, RING_OUT = 10;
   const ringOut = v => morph("5r", v, w => {
-    const r = Math.hypot(w.x, w.z), k = v * sideW(w, 35);
+    const r = Math.hypot(w.x, w.z), k = v * sideW(w, 40);
     if (k <= 0) return;
-    w.y += 0.013 * k; const r2 = r + 0.003 * k; w.x *= r2 / r; w.z *= r2 / r;
+    w.y += RING_UP / 1000 * sm(k / 0.6); const r2 = r + RING_OUT / 1000 * sm((k - 0.5) / 0.5); w.x *= r2 / r; w.z *= r2 / r;
   });
   // ⑤ rust water (錆汁): fills the void on the wet side, overflows the pot rim and runs down the outside of the lower shoe
   const rwMat = new THREE.MeshBasicMaterial({ color: 0x6a2808, transparent: true, opacity: 0.75, depthWrite: false });
   const S5 = { floor: sticker(rustMat), 1: sticker(rwMat), [-1]: sticker(rustMat) };
   S[1].void = sticker(rwMat);
-  const filmMat = new THREE.MeshBasicMaterial({ color: 0x4e1a05, transparent: true, opacity: 0.95, depthWrite: false, side: THREE.DoubleSide });
-  const film = new THREE.Mesh(new THREE.BufferGeometry(), filmMat); film.renderOrder = 9; G.add(film);
-  // a strip along a polyline in the cut (Blender y,z), on its outer side, cut at fraction f of its length
-  function stripTo(pts, f, th) {
-    const L = []; let tot = 0; for (let i = 1; i < pts.length; i++) { const l = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); L.push(l); tot += l; }
-    let d = f * tot; const q = [pts[0]];
-    for (let i = 1; i < pts.length && d > 0; i++) { const k = Math.min(1, d / L[i - 1]); q.push([pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * k, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * k]); d -= L[i - 1]; }
-    film.visible = q.length > 1 && f > 0.01; if (!film.visible) return;
-    const v = [];
-    for (let i = 1; i < q.length; i++) {
-      const [ay, az] = q[i - 1], [by, bz] = q[i], l = Math.hypot(by - ay, bz - az) || 1, ny = -(bz - az) / l * th, nz = (by - ay) / l * th;
-      const a = P(ay, az, 0.5), b = P(by, bz, 0.5), c = P(by + ny, bz + nz, 0.5), e = P(ay + ny, az + nz, 0.5);
-      v.push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z, a.x, a.y, a.z, c.x, c.y, c.z, e.x, e.y, e.z);
-    }
-    film.geometry.dispose(); film.geometry = new THREE.BufferGeometry(); film.geometry.setAttribute("position", new THREE.Float32BufferAttribute(v, 3));
-  }
   const crack = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ color: 0x050505, side: THREE.DoubleSide, depthWrite: false }));
   crack.renderOrder = 10; G.add(crack);
   function crackTo(pts, f) {   // a tapering zigzag in the cut, drawn down to fraction f of its length
@@ -5999,9 +6045,27 @@ requestAnimationFrame(tick);
     }
     crack.geometry.dispose(); crack.geometry = new THREE.BufferGeometry(); crack.geometry.setAttribute("position", new THREE.Float32BufferAttribute(v, 3));
   }
+  // ---- pointers (YORU 2026-12-16): orange arrows showing where to look for what the caption says. No text on the model.
+  // Unit arrow along +y with its tip at the origin; scaled with the camera distance so it reads the same in close and wide views.
+  const PTR = [];
+  {
+    const h = 0.34, cone = new THREE.ConeGeometry(0.15, h, 20); cone.rotateX(Math.PI); cone.translate(0, h / 2, 0);
+    const shaft = new THREE.CylinderGeometry(0.05, 0.05, 1 - h, 12); shaft.translate(0, h + (1 - h) / 2, 0);
+    const mk = (color, order, grow) => { const m = new THREE.MeshBasicMaterial({ color, depthTest: false, depthWrite: false, transparent: true });
+      const g = new THREE.Group(); for (const geo of [cone, shaft]) { const o = new THREE.Mesh(geo, m); o.renderOrder = order; o.scale.setScalar(grow); g.add(o); } return g; };
+    for (let i = 0; i < 3; i++) { const g = new THREE.Group(); g.add(mk(0x3a1a00, 20, 1.18), mk(0xff5200, 21, 1)); g.visible = false; G.add(g); PTR.push(g); }
+  }
+  const UPV = new THREE.Vector3(0, 1, 0);
+  // list: [y, z, dy, dz] in Blender mm: the tip at (y, z) on the cut, the arrow coming from the (dy, dz) side
+  function pointers(list, T) {
+    const dist = camera.position.distanceTo(controls.target), L = 0.12 * dist;
+    PTR.forEach((g, i) => {
+      const t = list[i]; g.visible = !!t && cutIdx === 1; if (!g.visible) return;
+      const dir = new THREE.Vector3(0, t[3], -t[2]).normalize(), bob = 0.15 * L * (0.5 + 0.5 * Math.sin(T * 5));
+      g.position.copy(P(t[0], t[1], 3)).addScaledVector(dir, bob); g.quaternion.setFromUnitVectors(UPV, dir); g.scale.setScalar(L);
+    });
+  }
   const qR = new THREE.Quaternion(), XAX = new THREE.Vector3(1, 0, 0);
-  const rwDropMat = new THREE.MeshLambertMaterial({ color: 0x6e2c0c, transparent: true, opacity: 0.95 });
-  const rwDrops = Array.from({ length: 4 }, () => { const m = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 9), rwDropMat); m.renderOrder = 9; G.add(m); return m; });
 
   // ---- state and per-frame update
   const D = { T: 0, playing: true, last: null, stage: -1, cam: -1 };
@@ -6044,7 +6108,7 @@ requestAnimationFrame(tick);
     rustMat.color.copy(new THREE.Color(1, 1, 1)).lerp(RED, 0.7 * beat);
     // camera: wide for 健全/①, close on the gap for ② and the start of ③, then back to the whole section a little before
     // the rust reaches the far side (YORU 2026-12-10: the far side can't be seen from the close view), and for ④
-    const ck = st < 2 ? 0 : (st === 2 || (st === 3 && p3 < 0.4)) ? 1 : st === 5 ? (pw < 0.65 ? 6 : 2) : st === 6 ? 3 : st === 7 ? 4 : st === 8 && pr(8) > 0.55 ? 5 : 2;   // ⑦ uses the whole section (2): both sides of the pot
+    const ck = st < 2 ? 0 : (st === 2 || (st === 3 && p3 < 0.4)) ? 1 : st === 5 ? 2 : st === 6 ? 3 : st === 7 ? 4 : st === 8 && pr(8) > 0.55 ? 5 : 2;   // ⑦ uses the whole section (2): both sides of the pot
     // ⑤ (YORU 2026-12-10): the rim of the intermediate plate round the PTFE corrodes away on the wet side, then the
     // PTFE, no longer held at its edge, creeps out that way under the load (cold flow) and thins
     const p5 = pr(6), bthin = sm((pw - 0.15) / 0.7);
@@ -6055,7 +6119,7 @@ requestAnimationFrame(tick);
     const swing7 = st === 8 && p7 > 0.3 && p7 < 0.85 ? 6 * Math.sin((tt7 - 0.3 * STAGES[8].dur) / 2 * 2 * Math.PI) : 0;
     const shift = st >= 8 ? 18 * sm((p7 - 0.3) / 0.5) + 0.3 * swing7 : 0;
     const gapOpen = sm((p7 - 0.45) / 0.45);
-    rubberOut(gapOpen); ringOut(gapOpen);
+    rubberOut(gapOpen); const ringK = sm((p7 - 0.45) / 0.5); ringOut(ringK);
     // ⑧ end: the rubber bent hardest where it rises into the opened gap cracks from its top face (slide 3)
     const cr = st === 8 ? sm((p7 - 0.72) / 0.22) : 0, ctop = 30 + 9 * gapOpen * 0.376;
     crackTo([[-67.2, ctop + 0.3], [-66.3, ctop - 1.6], [-67.9, ctop - 3.4], [-66.8, ctop - 5.2], [-67.6, ctop - 7]], cr);
@@ -6088,10 +6152,24 @@ requestAnimationFrame(tick);
     for (const n of nodes) {
       if (n.part === 3) { n.obj.position.copy(n.base).add(P(out, -22 * fall)); n.obj.visible = fall < 0.98; }   // YORU: once it has fallen it can go
       else if (/^(2_|9_|10_)/.test(n.obj.name)) place(n, P(swing + shift - 0.3 * swing7, settle));
-      else if (n.part === 4) place(n, P(shift, 0));
+      else if (n.part === 4 || n.part === 6) place(n, P(shift, 0));   // the seal ring is wrapped round the plate's neck: it goes with it
     }
     if (cutIdx !== 1) S5.floor.visible = false;
     if (ck !== D.cam) { D.cam = ck; frame(ck); }
+    // where to look, stage by stage: [y, z, from dy, from dz]
+    const ptrs = [];
+    if (st === 1) ptrs.push([82, 52.3, 1, 1]);
+    else if (st === 2) ptrs.push([80, 46.5, 1, 1]);
+    else if (st === 3) { ptrs.push([80, 40, 1, 0.5]); if (p3 > 0.5) ptrs.push([-80, 40, -1, 0.5]); }
+    else if (st === 4) ptrs.push([80, 38, 1, 0.5], [-80, 38, -1, 0.5]);
+    else if (st === 5) ptrs.push([80.5 + WALL * 0.6, 34, 1, 0.5], [-80, 38, -1, 0.5]);
+    else if (st === 6) { ptrs.push([74, 56.5, 0.5, 1]); if (p5 > 0.3) ptrs.push([80.5, 44, 1, 0.4]); }
+    else if (st === 7) { if (fall < 0.9) ptrs.push([Math.min(83 + out, 230), 56 - 22 * fall, 0.4, 1]); }
+    else if (st === 8) {
+      if (p7 < 0.62) ptrs.push([79.5 + shift, 40, 1, 0.4]);
+      else { ptrs.push([-(78 + RING_OUT * sm((ringK - 0.5) / 0.5)), 30 + RING_UP * sm(ringK / 0.6), -1, 1]); if (cr > 0.2) ptrs.push([-67, ctop - 3, -0.4, -1]); }
+    }
+    pointers(ptrs, T);
     // water, placed last so it follows the parts: upper shoe offset (uy, settle), wet-side gap centre gy, sunk pot edge dr1
     const uy = swing + shift - 0.3 * swing7, gy = (79.5 + shift + 80 + WALL) / 2, dr1 = 5 * sm(p5 / 0.55);
     const w1 = wet * (1 - 0.6 * sm(r3));
@@ -6102,15 +6180,7 @@ requestAnimationFrame(tick);
     if (WALL < 0.4 || 80 + WALL - 79.5 - shift < 1) S[1].void.visible = false;
     if (cutIdx !== 1) { S[1].wgap.visible = false; S[1].wrim.visible = false; S[1].void.visible = false; }
     // rust water over the rim and down the outside of the lower shoe (rim top z47 to R110, frustum to R120 at z30, slab face to z0)
-    const rwOn = st >= 5, fl = rwOn ? sm(pw / 0.4) : 0;
-    stripTo([[80 + WALL + 0.5, 47 - dr1], [110, 47], [120, 30], [120, 0]], fl, 1.6 * (D.cam === 2 ? 1.5 : 1));
-    if (cutIdx !== 1) film.visible = false;
-    const rwPath = [[80 + WALL + 0.5, 47.9 - dr1, 0.9], [110.4, 47.9, 0.9], [120.8, 30.4, 1.0], [120.9, 0, 1.1]];
-    rwDrops.forEach((m, k) => {
-      const u = ((T - T0[5]) / 3.2 + k / rwDrops.length) % 1, on = rwOn && fl > 0.98 && cutIdx === 1;
-      m.visible = on; if (!on) return;
-      const [y, z, r] = along(rwPath, u); m.position.copy(P(y, z, 0.6)); m.scale.setScalar(r / 1000 * (u > 0.92 ? (1 - u) / 0.08 : 1));
-    });
+    // (the rust water running over the rim and down the outside was taken out: YORU 2026-12-16 「錆汁が溢れ出る演出はいらない」)
     const path = [[132 + uy, 56.2 + settle, 1.9], [Math.max(92, gy + 12) + uy, 56.2 + settle, 1.9], [gy + 4, 52 + settle, 1.6],
       [gy + 0.85, 47.5 - dr1, 1.2], [gy, 40, 0.9], [gy, 31, 0.9]];
     drops.forEach((m, k) => {
@@ -6140,7 +6210,7 @@ requestAnimationFrame(tick);
   // 2 = the whole section: both sides of the pot (rust reaching the far side in ③), and the rotation arrows in ④
   // 3 = close on the edge of the PTFE for ⑤
   // 4 = the wet half and beyond, to watch the PTFE come out in ⑥
-  const CAMS = [{ y: 40, z: 50, r: 0.42 }, { y: 84, z: 44, r: 0.15 }, { y: 0, z: 72, r: 0.55 }, { y: 82, z: 52, r: 0.2 }, { y: 120, z: 55, r: 0.42 }, { y: -78, z: 40, r: 0.2 }, { y: 92, z: 24, r: 0.4 }];   // 6 = wet side down to the base, for the rust water in ⑤   // 5 = the far side, where rubber and ring come out in ⑦
+  const CAMS = [{ y: 40, z: 50, r: 0.42 }, { y: 84, z: 44, r: 0.15 }, { y: 0, z: 72, r: 0.55 }, { y: 82, z: 52, r: 0.2 }, { y: 120, z: 55, r: 0.42 }, { y: -80, z: 44, r: 0.22 }, { y: 92, z: 24, r: 0.4 }];   // 6 = wet side down to the base, for the rust water in ⑤   // 5 = the far side, where rubber and ring come out in ⑦
   function frame(k) {
     const c = CAMS[k], tt = P(c.y, c.z), to = tt.clone().add(new THREE.Vector3(c.r, c.r * 0.06, 0));
     camAnim = { p0: camera.position.clone(), t0: controls.target.clone(), p1: to, t1: tt, s: performance.now() };
