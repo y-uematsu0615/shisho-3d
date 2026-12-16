@@ -5859,10 +5859,9 @@ requestAnimationFrame(tick);
     { label: "② 浸水", dur: 6, cap: "② 上沓の下面を伝った水が、欠けた所からすき間に入る" },
     { label: "③ 腐食", dur: 9, cap: "③ すき間の中から錆が広がり、反対側まで回り込む。中間プレートが動ける量が減る" },
     { label: "④ 固着", dur: 5, cap: "④ 錆で中間プレートが下沓に固着し、桁が回転しようとしても傾けない（回転機能の喪失）" },
-    { label: "⑤ 錆の流出", dur: 10, cap: "⑤（ここからは支承交換をせず放置した場合の想定）入り続ける水が錆を流し出し、濡れた側は削れた分が空洞になって広がる。反対側は錆が詰まったまま" },
-    { label: "⑥ 縁の欠損・はみ出し", dur: 9, cap: "⑥ 中間プレートの縁（滑り板を囲む部分）と下沓のふちが、濡れた側から錆で欠ける。押さえを失った滑り板が荷重でその側へはみ出す" },
-    { label: "⑦ 滑り板の抜け落ち", dur: 11, cap: "⑦ 桁の伸び縮みで上沓が前後に動くたびに滑り板が引きずり出され、抜け落ちる。上沓は中間プレートに直接乗る（鋼どうしの接触）" },
-    { label: "⑧ 中間プレートのずれ", dur: 13, cap: "⑧ 滑り板が無くなり上沓と中間プレートが鋼どうしで擦れるので、上沓の往復に中間プレートが引きずられ、空洞の広がった濡れた側へずれる。往復のたびに小さく傾いては戻る（がたつき）。反対側は錆が割れてすき間が開き、ゴムプレートと圧縮リングがはみ出す。ゴムプレートは中間プレートに押しつぶされ、濡れた側では空洞へ膨らみ出す" },
+    { label: "⑤ 縁の欠損・はみ出し", dur: 10, cap: "⑤（ここからは支承交換をせず放置した場合の想定）濡れた側から錆びた所が欠けていき、中間プレートの縁（滑り板を囲む部分）と下沓のふち・内壁が削れる。押さえを失った滑り板が荷重でその側へはみ出す" },
+    { label: "⑥ 滑り板の抜け落ち", dur: 11, cap: "⑥ 桁の伸び縮みで上沓が前後に動くたびに滑り板が引きずり出され、抜け落ちる。上沓は中間プレートに直接乗る（鋼どうしの接触）" },
+    { label: "⑦ 中間プレートのずれ", dur: 13, cap: "⑦ 滑り板が無くなり上沓と中間プレートが鋼どうしで擦れるので、上沓の往復に中間プレートが引きずられ、内壁が削れて空いた濡れた側へずれる。往復のたびに小さく傾いては戻る（がたつき）。反対側は錆が割れてすき間が開き、ゴムプレートと圧縮リングがはみ出す。ゴムプレートは中間プレートに押しつぶされ、濡れた側では空いた所へ膨らみ出す" },
   ];
   const T0 = []; { let t = 0; for (const s of STAGES) { T0.push(t); t += s.dur; } }
   const clamp = v => Math.min(1, Math.max(0, v)), sm = v => { v = clamp(v); return v * v * (3 - 2 * v); };
@@ -5875,11 +5874,10 @@ requestAnimationFrame(tick);
       "② 上沓の下面を伝ってきた水が、欠けた所からすき間に入る。",
       "③ すき間の中で下沓の内面と中間プレートの外周が錆び、錆が周方向と下方向に広がる。",
       "④ すき間が錆で埋まると中間プレートが下沓に固着し、ゴムプレートが働けなくなる（回転機能の喪失）。",
-      "⑤ 錆は水に溶けたり崩れたりして流れ出る（同じ資料の点検の着目点にも「可動部からの錆汁」がある）。水が通り抜ける濡れた側では、できた錆が次々に流し出されるので、下沓の内壁と中間プレートの下部が削れた分だけ空洞になって広がる。水がたまるだけの反対側では錆が詰まったままで、固着は続く。",
-      "⑥ 滑り板（PTFE）を囲む中間プレートの縁（高さ2.8mm）が錆で欠けると、滑り板を横から押さえるものがなくなる。PTFEは圧縮されると横へ流れる材料なので、荷重（面圧約26N/mm²）で欠けた側へはみ出し、薄くなる。",
-      "⑦ 桁の温度伸縮で上沓が橋軸方向に動くたびに、押さえのない滑り板が引きずり出され、最後は抜け落ちる。上沓はPTFEが出ていた1.2mm分下がり、中間プレートに直接乗る。",
-      "⑧ 滑り板が無くなると上沓は中間プレートに鋼どうしで擦れ、摩擦はPTFEのときよりずっと大きくなる。上沓が往復するたびに中間プレートが引きずられ、空洞が広がった濡れた側へずれる。反対側では引っ張られた錆が割れてすき間が開き、ゴムプレートと圧縮リングがそこからはみ出す。ゴムが片側からはみ出し縁も欠けた中間プレートは平らに座れず、往復のたびに上沓ごと少し傾いては戻る（がたつき。荷重は乗ったままで、浮き上がりはしない）。ゴムプレートは傾いて往復する中間プレートに押しつぶされ、下沓の壁が削れて押さえの無くなった濡れた側では空洞へ膨らみ出す。"],
-    note: "①〜④の段階と順序は、土木研究所の研究（BP・A支承とゴム支承を対象にした可動部の損傷段階、仮説として提示）をBP・Bに当てはめたもの。水の入り方（桁端側から上沓の下面を伝う）、錆の広がり方と速さは推定。錆と水の厚さは見やすく誇張。⑤〜⑧は講師の想定による段階で、文献の裏付けはまだない。同じ資料では④の固着の措置は「支承交換」で、⑤〜⑧は交換せずに放置した場合を想定した姿。錆汁が出ること自体は同じ資料の点検項目にあるが、それで空洞がどこまで広がるか、濡れた側と反対側でこう分かれるかは推定（錆は元の鋼より大きく膨らむので、流れ出なければすき間は錆で詰まったまま）。下沓の壁（厚さ約30mm）が22mm削れるのは、非常に長く放置した状態に当たる。はみ出し量、中間プレートの縁と下沓のふちの欠け方、抜け出す向きと速さは推定。⑦⑧の上沓の動きは±6mmに縮めて表示（実際は最大±55mm）。⑧のがたつきの傾き（1.5°）とゴムのつぶれ方・膨らみ量は推定で、傾きは誇張。時間の長さは実際の年数とは関係ない。同じ資料が挙げる「すべり機能の喪失」は、BPBのすべり面（ステンレス板と滑り板）に錆がどう効くかが資料にないため表示していない。" });
+      "⑤ 交換せずに放っておくと、濡れ続ける側では錆びた所が欠けて鋼が減っていく。下沓の内壁と中間プレートの下部が削れて、すき間が空洞になって広がる（水がたまるだけの反対側は錆が詰まったままで、固着は続く）。滑り板（PTFE）を囲む中間プレートの縁（高さ2.8mm）が錆で欠けると、滑り板を横から押さえるものがなくなる。PTFEは圧縮されると横へ流れる材料なので、荷重（面圧約26N/mm²）で欠けた側へはみ出し、薄くなる。",
+      "⑥ 桁の温度伸縮で上沓が橋軸方向に動くたびに、押さえのない滑り板が引きずり出され、最後は抜け落ちる。上沓はPTFEが出ていた1.2mm分下がり、中間プレートに直接乗る。",
+      "⑦ 滑り板が無くなると上沓は中間プレートに鋼どうしで擦れ、摩擦はPTFEのときよりずっと大きくなる。上沓が往復するたびに中間プレートが引きずられ、空洞が広がった濡れた側へずれる。反対側では引っ張られた錆が割れてすき間が開き、ゴムプレートと圧縮リングがそこからはみ出す。ゴムが片側からはみ出し縁も欠けた中間プレートは平らに座れず、往復のたびに上沓ごと少し傾いては戻る（がたつき。荷重は乗ったままで、浮き上がりはしない）。ゴムプレートは傾いて往復する中間プレートに押しつぶされ、下沓の壁が削れて押さえの無くなった濡れた側では空洞へ膨らみ出す。"],
+    note: "①〜④の段階と順序は、土木研究所の研究（BP・A支承とゴム支承を対象にした可動部の損傷段階、仮説として提示）をBP・Bに当てはめたもの。水の入り方（桁端側から上沓の下面を伝う）、錆の広がり方と速さは推定。錆と水の厚さは見やすく誇張。⑤〜⑦は講師の想定による段階で、文献の裏付けはまだない。同じ資料では④の固着の措置は「支承交換」で、⑤〜⑦は交換せずに放置した場合を想定した姿。濡れた側の内壁がどこまで削れるか、濡れた側と反対側でこう分かれるかは推定（錆は元の鋼より大きく膨らむので、流れ出なければすき間は錆で詰まったまま。同じ資料の点検項目には「可動部からの錆汁」がある）。下沓の壁（厚さ約30mm）が22mm削れるのは、非常に長く放置した状態に当たる。はみ出し量、中間プレートの縁と下沓のふちの欠け方、抜け出す向きと速さは推定。⑥⑦の上沓の動きは±6mmに縮めて表示（実際は最大±55mm）。⑦のがたつきの傾き（1.5°）とゴムのつぶれ方・膨らみ量は推定で、傾きは誇張。時間の長さは実際の年数とは関係ない。同じ資料が挙げる「すべり機能の喪失」は、BPBのすべり面（ステンレス板と滑り板）に錆がどう効くかが資料にないため表示していない。" });
   { const o = document.createElement("option"); o.value = "dmg"; o.textContent = "損傷の進行（腐食→固着）"; behSel.appendChild(o); }
 
   // ---- UI: stage chips + one-line caption at the top of the stage
@@ -6135,14 +6133,14 @@ requestAnimationFrame(tick);
     const lock = st >= 4 ? 1 : 0;
     // ④ gap packed with rust; drawn thicker again in the whole-section view so it still reads at that scale
     const thick = (1 + 0.6 * lock) * (D.cam === 2 ? 1.7 : 1);
-    // ⑤ the water running through washes the rust out (錆汁) on the wet side: the wall recedes (6 mm here, 22 by ⑧), the
-    // plate's lower part thins, and what is left there is a void of rust water; the far side stays packed and locked
+    // ⑤ (left unrepaired; YORU 2026-12-16 dropped the separate 「錆の流出」 stage) the corroded steel on the wet side is lost:
+    // the wall recedes (6 mm here, 22 by ⑦), the plate's lower part thins, and a void opens; the far side stays packed
     const pw = pr(5), wash = sm(pw / 0.5);
-    const WALL = 6 * sm(pw / 0.8) + 16 * sm(pr(8) / 0.35);
+    const WALL = 6 * sm(pw / 0.8) + 16 * sm(pr(7) / 0.35);
     for (const s of [1, -1]) {
       const d = dep[s], o = S[s];
       // in ⑤ the pot edge sinks (potRimLoss): the rim rust goes down with it and thickens
-      const dr = s === 1 ? 5 * sm(pr(6) / 0.55) : 3 * sm((pr(6) - 0.35) / 0.6);
+      const dr = s === 1 ? 5 * sm(pr(5) / 0.55) : 3 * sm((pr(5) - 0.35) / 0.6);
       const wy = s === 1 ? WALL : 0;   // ⑤⑧ the wet-side wall recedes: the rust skin on it goes with it
       const th = s === 1 ? thick * (1 - 0.6 * wash) : thick;   // washed: only a skin of rust stays on the wall
       rect(o.rim, s * (76.5 + wy), s * (80 + 13 * d + wy), 46.3 - dr, 46.3 - 0.6 * dr + 1.2 * thick * (d > 0 ? 1 : 0));
@@ -6151,25 +6149,25 @@ requestAnimationFrame(tick);
       for (const k of ["rim", "gap"]) if (cutIdx !== 1) o[k].visible = false;
     }
     rimArc(half, 80 + 13 * dep[1]);
-    if (st >= 6) rim3.visible = false;   // the flat 3D rim rust would float over the sinking pot edge
+    if (st >= 5) rim3.visible = false;   // the flat 3D rim rust would float over the sinking pot edge
     // ④ the girder tries to rotate (arrows), the packed gap flashes red: nothing can tilt
     const beat = st === 4 ? (1 - Math.cos(((T - T0[4]) % 2) / 2 * 2 * Math.PI)) / 2 : 0;
     arrows.forEach(a => { a.visible = st === 4; a.traverse(o => { if (o.material) o.material.opacity = 0.35 + 0.6 * beat; }); });
     rustMat.color.copy(new THREE.Color(1, 1, 1)).lerp(RED, 0.7 * beat);
     // camera: wide for 健全/①, close on the gap for ② and the start of ③, then back to the whole section a little before
     // the rust reaches the far side (YORU 2026-12-10: the far side can't be seen from the close view), and for ④
-    const ck = st === 1 ? 7 : st < 2 ? 0 : (st === 2 || (st === 3 && p3 < 0.4)) ? 1 : st === 5 ? 2 : st === 6 ? 3 : st === 7 ? 4 : st === 8 && pr(8) > 0.62 ? 5 : st === 8 && pr(8) > 0.38 ? 8 : 2;   // ⑦ uses the whole section (2): both sides of the pot
+    const ck = st === 1 ? 7 : st < 2 ? 0 : (st === 2 || (st === 3 && p3 < 0.4)) ? 1 : st === 5 ? 3 : st === 6 ? 4 : st === 7 && pr(7) > 0.62 ? 5 : st === 7 && pr(7) > 0.38 ? 8 : 2;   // ⑦ uses the whole section (2): both sides of the pot
     // ⑤ (YORU 2026-12-10): the rim of the intermediate plate round the PTFE corrodes away on the wet side, then the
     // PTFE, no longer held at its edge, creeps out that way under the load (cold flow) and thins
-    const p5 = pr(6), bthin = sm((pw - 0.15) / 0.7);
+    const p5 = pr(5), bthin = sm((pw - 0.15) / 0.7);
     lipLoss(sm(p5 / 0.45), sm((p5 - 0.3) / 0.6), bthin); ptfeCreep(sm((p5 - 0.35) / 0.65));
-    const p7 = pr(8), tt7 = Math.max(0, T - T0[8]);
+    const p7 = pr(7), tt7 = Math.max(0, T - T0[7]);
     potRimLoss(sm(p5 / 0.55), sm((p5 - 0.35) / 0.6), WALL / 22);
     // ⑦ the plate is dragged toward the wet side stroke by stroke (up to 18 mm) once the wall has gone
-    const swing7 = st === 8 && p7 > 0.3 && p7 < 0.85 ? 6 * Math.sin((tt7 - 0.3 * STAGES[8].dur) / 2 * 2 * Math.PI) : 0;
-    const shift = st >= 8 ? 18 * sm((p7 - 0.3) / 0.5) + 0.3 * swing7 : 0;
+    const swing7 = st === 7 && p7 > 0.3 && p7 < 0.85 ? 6 * Math.sin((tt7 - 0.3 * STAGES[7].dur) / 2 * 2 * Math.PI) : 0;
+    const shift = st >= 7 ? 18 * sm((p7 - 0.3) / 0.5) + 0.3 * swing7 : 0;
     const gapOpen = sm((p7 - 0.45) / 0.45);
-    const crush = st >= 8 ? sm((p7 - 0.3) / 0.25) : 0;
+    const crush = st >= 7 ? sm((p7 - 0.3) / 0.25) : 0;
     rubberOut(gapOpen, crush); const ringK = sm((p7 - 0.45) / 0.5); ringOut(ringK);
     // rust filling the wedge left where the plate's lower part has thinned (both sides; far side later and less)
     for (const s of [1, -1]) {
@@ -6181,15 +6179,15 @@ requestAnimationFrame(tick);
     // ⑥ (YORU 2026-12-10 「だんだんはみ出して抜け落ちる」): the girder's movement drags the upper shoe back and forth
     // (shown ±6 mm, really up to ±55), each stroke pulls the unheld PTFE further out, it drops off and the upper shoe
     // settles 1.2 mm (the PTFE's height above the plate) onto the intermediate plate
-    const p6 = pr(7), tt6 = Math.max(0, T - T0[7]);
-    const swing = (st === 7 && p6 < 0.75 ? 6 * Math.sin(tt6 / 2 * 2 * Math.PI) * Math.min(1, tt6) : 0) + swing7;
-    const out = st >= 7 ? 185 * sm(p6 / 0.75) + 0.5 * (st === 7 ? swing : 0) : 0;
-    const fall = st >= 7 ? sm((p6 - 0.75) / 0.15) : 0;
+    const p6 = pr(6), tt6 = Math.max(0, T - T0[6]);
+    const swing = (st === 6 && p6 < 0.75 ? 6 * Math.sin(tt6 / 2 * 2 * Math.PI) * Math.min(1, tt6) : 0) + swing7;
+    const out = st >= 6 ? 185 * sm(p6 / 0.75) + 0.5 * (st === 6 ? swing : 0) : 0;
+    const fall = st >= 6 ? sm((p6 - 0.75) / 0.15) : 0;
     const settle = -1.2 * sm((out - 95) / 45);
     // ⑧ (YORU 2026-12-10, slide 3 「跳ねながら」): the plate no longer sits flat (rubber squeezed out on one side, edges
     // eaten), so each stroke rocks it a little with the upper shoe on it; still under the dead load, nothing lifts off.
     // Tilt exaggerated (1.5 deg) about the middle of the plate's underside.
-    const rock = st === 8 ? 1.5 * DEG * (swing7 / 6) * sm((p7 - 0.35) / 0.15) : 0;
+    const rock = st === 7 ? 1.5 * DEG * (swing7 / 6) * sm((p7 - 0.35) / 0.15) : 0;
     qR.setFromAxisAngle(XAX, rock); const piv = P(shift, 30);
     const place = (n, off) => {
       n.obj.position.copy(n.base).add(off);
@@ -6209,10 +6207,9 @@ requestAnimationFrame(tick);
     else if (st === 2) ptrs.push([80, 46.5, 1, 1]);
     else if (st === 3) { ptrs.push([80, 40, 1, 0.5]); if (p3 > 0.5) ptrs.push([-80, 40, -1, 0.5]); }
     else if (st === 4) ptrs.push([80, 38, 1, 0.5], [-80, 38, -1, 0.5]);
-    else if (st === 5) ptrs.push([80.5 + WALL * 0.6, 34, 1, 0.5], [-80, 38, -1, 0.5]);
-    else if (st === 6) { ptrs.push([74, 56.5, 0.5, 1]); if (p5 > 0.3) ptrs.push([80.5, 44, 1, 0.4]); }
-    else if (st === 7) { if (fall < 0.9) ptrs.push([Math.min(83 + out, 230), 56 - 22 * fall, 0.4, 1]); }
-    else if (st === 8) {
+    else if (st === 5) { ptrs.push([74, 56.5, 0.5, 1]); if (p5 > 0.3) ptrs.push([80.5, 44, 1, 0.4]); }
+    else if (st === 6) { if (fall < 0.9) ptrs.push([Math.min(83 + out, 230), 56 - 22 * fall, 0.4, 1]); }
+    else if (st === 7) {
       if (p7 < 0.38) ptrs.push([79.5 + shift, 40, 1, 0.4]);
       else if (p7 < 0.62) ptrs.push([79.7 + 6 * crush, 23.5, 1, -0.25]);   // the squashed rubber bulging into the void
       else { ptrs.push([-(78 + RING_OUT * sm((ringK - 0.5) / 0.5)), 30 + RING_UP * sm(ringK / 0.6), -1, 1]); }
