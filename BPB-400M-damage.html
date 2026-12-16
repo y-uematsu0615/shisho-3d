@@ -5956,29 +5956,52 @@ requestAnimationFrame(tick);
     sn.obj.traverse(o => { if (!sealMesh && o.isMesh && !o.userData.cap) sealMesh = o; });
     if (sealMesh) seal0 = sealMesh.geometry.attributes.position.array.slice();
   }
+  const SEAL_R0 = 0.082, SEAL_W = 45 * DEG, SEAL_B = 4;   // cord centre-line radius; length of each free end; how far the ends uncurl
   let sealG = -1;
-  function sealGap(g) {
+  function sealGap(f) {
     if (!sealMesh) findSeal();
-    if (!sealMesh || Math.abs(g - sealG) < 0.05 * DEG) return; sealG = g;
-    const pos = sealMesh.geometry.attributes.position;
-    const R0 = 0.082;   // cord centre-line radius
-    // YORU 2026-12-16 「ちぎれて外へ広がっていく」: the cord is cut at the entry side and the two ends spring back and
-    // flare outward over the rim, instead of the broken piece vanishing. Vertices within W of the cut are moved round
-    // to [g, W] (the cord shortens as a stretched ring does when cut) and pushed out, most at the ends. The last one
-    // segment at each end closes onto the cord's centre line (an open tube end would show a ghost disc in the section).
-    const W = 80 * DEG, EPS = 3.2 * DEG, OUT = 0.008 * Math.min(1, g / (35 * DEG));
+    if (!sealMesh || Math.abs(f - sealG) < 0.002) return; sealG = f;
+    const pos = sealMesh.geometry.attributes.position, R0 = SEAL_R0;
+    // YORU 2026-12-16 「消えて開くように見えるから、ちぎれて広がっていく感じに」: no cord is lost. First the cord necks
+    // down at the entry side (f < 0.3), then it snaps there and the two free ends (40 deg each) uncurl outward: each
+    // end's centre line keeps its length but bends less and less toward its tip, so the tips swing out over the rim
+    // and apart. Vertices keep their place round the tube (radial / vertical offset) on the new centre line.
+    const neck = sm(f / 0.3), open = sm((f - 0.3) / 0.7), b = SEAL_B * open, W = SEAL_W, L = R0 * W, N = 48;
+    const C = sealLine(b);
     for (let i = 0; i < pos.count; i++) {
       const x = seal0[3 * i], y = seal0[3 * i + 1], z = seal0[3 * i + 2];
       const phi = Math.atan2(-z, x); let d = phi - PHI_C; d = Math.atan2(Math.sin(d), Math.cos(d));
       const u = Math.abs(d);
-      if (g <= 0 || u >= W) { pos.setXYZ(i, x, y, z); continue; }
-      const sg = Math.sign(d || 1), f = Math.max(0, (u - EPS) / (W - EPS));
-      const p2 = PHI_C + sg * (g + f * (W - g)), R2 = R0 + OUT * (1 - f) * (1 - f);
-      if (u < EPS) { pos.setXYZ(i, R2 * Math.cos(p2), 0, -R2 * Math.sin(p2)); continue; }
-      const ox = x - R0 * Math.cos(phi), oz = z + R0 * Math.sin(phi), a = p2 - phi, c = Math.cos(a), s = Math.sin(a);
-      pos.setXYZ(i, R2 * Math.cos(p2) + ox * c + oz * s, y, -R2 * Math.sin(p2) - ox * s + oz * c);
+      if (f <= 0 || u >= W) { pos.setXYZ(i, x, y, z); continue; }
+      const sg = Math.sign(d || 1), or = x * Math.cos(phi) - z * Math.sin(phi) - R0;   // offset from the centre line, in the ring's plane
+      const thin = 1 - (open > 0 ? 0.45 : 0.6 * neck) * Math.exp(-((u / (7 * DEG)) ** 2));   // necked, and the torn ends stay thin
+      const t = (W - u) * R0, k = Math.min(N - 1, Math.floor(t / L * (N - 1))), q = t / L * (N - 1) - k, A = C[k], B = C[Math.min(N - 1, k + 1)];
+      const cx = A[0] + (B[0] - A[0]) * q, cy = A[1] + (B[1] - A[1]) * q, ps = A[2] + (B[2] - A[2]) * q;
+      const closed = open > 0 && u < 2.5 * DEG;   // the very tip closes onto the centre line (no open tube end in the section)
+      const lx = cx + (closed ? 0 : or * thin * Math.cos(ps)), ly = sg * (cy + (closed ? 0 : or * thin * Math.sin(ps)));
+      // local frame has the cut at angle 0; turn it to PHI_C. three: (x, y, z) = (Blender x, up, -Blender y)
+      const X = lx * Math.cos(PHI_C) - ly * Math.sin(PHI_C), Y = lx * Math.sin(PHI_C) + ly * Math.cos(PHI_C);
+      pos.setXYZ(i, X, closed ? 0 : y * thin, -Y);
     }
     pos.needsUpdate = true; sealMesh.geometry.computeVertexNormals(); sealMesh.geometry.computeBoundingSphere();
+  }
+  // centre line of one free end in a frame with the cut at angle 0, from the hinge (t = 0, angle W) to the tip (t = L).
+  // Curvature 1/R0 * (1 - b t/L): b = 0 is the ring as it was. Each sample is [x, y, angle of the outward normal].
+  function sealLine(b) {
+    const R0 = SEAL_R0, W = SEAL_W, L = R0 * W, N = 48, out = [];
+    let x = R0 * Math.cos(W), y = R0 * Math.sin(W), dt = L / (N - 1);
+    for (let k = 0; k < N; k++) {
+      const t = k * dt, ps = W - (t - b * t * t / (2 * L)) / R0;
+      out.push([x, y, ps]);
+      const tm = t + dt / 2, pm = W - (tm - b * tm * tm / (2 * L)) / R0;   // midpoint step
+      x += dt * Math.sin(pm); y -= dt * Math.cos(pm);
+    }
+    return out;
+  }
+  // where the two tips are now, Blender mm [x, y] (for the pointers)
+  function sealTips() {
+    const f = Math.max(0, sealG), b = SEAL_B * sm((f - 0.3) / 0.7), C = sealLine(b), [cx, cy] = C[C.length - 1];
+    return [1, -1].map(sg => [1000 * (cx * Math.cos(PHI_C) - sg * cy * Math.sin(PHI_C)), 1000 * (cx * Math.sin(PHI_C) + sg * cy * Math.cos(PHI_C))]);
   }
   // rotation the girder asks for in stage ④: a couple of arrows over the upper shoe, pulsing
   const arrows = [arrowMesh(P(-150, 122, 2), P(-150, 168, 2), new THREE.Color("#d1342f")), arrowMesh(P(150, 168, 2), P(150, 122, 2), new THREE.Color("#d1342f"))];
@@ -6100,8 +6123,8 @@ requestAnimationFrame(tick);
     let st = 0; for (let i = 1; i < STAGES.length; i++) if (T >= T0[i]) st = i;
     const pr = i => clamp((T - T0[i]) / STAGES[i].dur);
     const p1 = pr(1), p2 = pr(2), p3 = pr(3);
-    // ① seal ring: a piece about 70 degrees long breaks away (its remaining ends sit well behind the cut)
-    sealGap(35 * DEG * sm(p1 * 1.3));
+    // ① seal ring: necks down at the entry side, snaps, and the two ends uncurl outward
+    sealGap(sm(p1 * 1.15));
     // ② water: drops keep coming from ② on (fewer later); a film fills the gap on the entry side and wets the rim
     const wet = sm(p2 * 1.4);
     const rate = st >= 2 ? (st === 2 ? 1 : 0.5) : 0, cyc = 2.4;
@@ -6182,7 +6205,7 @@ requestAnimationFrame(tick);
     if (ck !== D.cam) { D.cam = ck; frame(ck); }
     // where to look, stage by stage: [y, z, from dy, from dz]
     const ptrs = [];
-    if (st === 1) { const ge = PHI_C + 35 * DEG * sm(p1 * 1.3) + 0.06, re = 82 + 8 * Math.min(1, sm(p1 * 1.3)); for (const sg of [1, -1]) { const a = PHI_C + sg * (ge - PHI_C); ptrs.push([re * Math.sin(a), 52.3 + 5, 0.15, 1, re * Math.cos(a)]); } }
+    if (st === 1) ptrs.push([82 - 4, 52.3 + 4, -0.7, 1, 0]);   // the break, from the plate side so the flaring ends stay clear
     else if (st === 2) ptrs.push([80, 46.5, 1, 1]);
     else if (st === 3) { ptrs.push([80, 40, 1, 0.5]); if (p3 > 0.5) ptrs.push([-80, 40, -1, 0.5]); }
     else if (st === 4) ptrs.push([80, 38, 1, 0.5], [-80, 38, -1, 0.5]);
