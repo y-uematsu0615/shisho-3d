@@ -5909,38 +5909,47 @@ requestAnimationFrame(tick);
 <style>
 .dmg-bar { position: absolute; left: 50%; top: 8px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 5px;
   z-index: 4; pointer-events: none; width: max-content; max-width: calc(100% - 16px); }
-.dmg-chips { display: flex; gap: 4px; flex-wrap: wrap; justify-content: center; pointer-events: auto; }
+.dmg-chips { display: flex; gap: 4px; flex-wrap: wrap; justify-content: center; pointer-events: auto; max-width: 720px; }
 .dmg-chips button { font-size: 12.5px; padding: 3px 9px; border-radius: 14px; }
 .dmg-chips button.done { border-color: #b5561c; color: #b5561c; }
 .dmg-chips button[aria-current="true"] { background: #b5561c; border-color: #b5561c; color: #fff; }
 .dmg-cap { font-size: 13px; line-height: 1.45; background: color-mix(in srgb, var(--panel) 90%, transparent); color: var(--ink, inherit);
-  padding: 3px 10px; border-radius: 6px; text-align: center; max-width: 560px; }
+  padding: 3px 10px; border-radius: 6px; text-align: center; max-width: 600px; }
 #dmgBtn[aria-pressed="true"] { background: #b5561c; border-color: #b5561c; color: #fff; }
 @media (max-width: 760px) { .dmg-chips button { font-size: 11.5px; padding: 3px 7px; } .dmg-cap { font-size: 12px; } }
 </style>
 <script>
-// ---- 損傷の進行 (Mageba): 土砂の堆積 → 止水ゴムの損傷 → 止水ゴムの破断 → 漏水 (YORU 2026-12-16 chose this storyline).
-// Grounds: 寒地土木研究所 (伸縮装置の損傷: 止水部の「土砂堆積・詰り、腐食、脱落」, 止水材の損傷の原因に「土砂詰まりや圧雪による
-// 輪荷重の伝達」, 鋼製伸縮装置の損傷の44%が漏水) and 国土交通省 道路橋の予防保全 (「支承の損傷は、その殆どが伸縮装置部からの
-// 漏水を原因とする事象」). No source gives these stages for a modular joint: the order, the cell (2: between middle beams
-// 1 and 2) and where the rubber tears are estimates. Shown at the cut end of the model (x = +940), where the profiles show.
-// Everything is built here at run time; the model and the viewer script are untouched. Drawing coordinates in mm (x along
-// the joint, y bridge axis, z up); three.js: (x, z, -y) / 1000, as V() in the viewer.
+// ---- 損傷の進行 (Mageba): 土砂の堆積 → 止水ゴムの損傷 → 止水ゴムの破断 → 漏水 → 腐食 → ステンレス板の腐食・割れ → がたつき
+// → ミドルビームのひび割れ. ①〜④ storyline chosen by YORU 2026-12-16; ⑤〜⑧ are YORU's (instructor's) scenario, no source
+// gives these stages. Grounds: 寒地土木研究所 (止水部の土砂堆積・詰り、脱落、土砂詰まりによる輪荷重の伝達、漏水44%),
+// 国土交通省 道路橋の予防保全 (支承の損傷の殆どが伸縮装置部からの漏水), the maker's manual (スプリング（フレーム）が劣化すると
+// ベアリングにがたつき). Cell 1 (end beam E1 - middle beam 1) tears at the end-beam anchor and hangs from middle beam 1, so the
+// leak runs down middle beam 1 onto its frame and support beam S2 (x = +750). ①〜④ are seen at the cut end (x = +940);
+// ⑤〜⑧ from the end-beam side with everything nearer than y = -175 cut away. Everything is built here at run time; the
+// model and the viewer script are untouched. Drawing coordinates in mm (x along the joint, y bridge axis, z up);
+// three.js: (x, z, -y) / 1000, as V() in the viewer.
 (() => {
   const STAGES = [
     { label: "健全", dur: 3, cap: "健全：止水ゴムは各セルの下でV字に垂れ下がり、すき間に入った雨水を受け止めて流す" },
     { label: "① 土砂の堆積", dur: 7, cap: "① 路面から遊間に土砂やごみが入り、止水ゴムのV字の中にたまっていく" },
     { label: "② 止水ゴムの損傷", dur: 9, cap: "② 遊間が閉じるたびに詰まった土砂が挟まれて止水ゴムを押し下げ、車輪が土砂を踏む力も止水ゴムに伝わって傷める" },
-    { label: "③ 止水ゴムの破断", dur: 9, cap: "③ 傷んだ止水ゴムが裂け、裂け目が延びる。たまっていた土砂が下へ落ちる" },
-    { label: "④ 漏水", dur: 10, cap: "④ 雨水が裂け目から下へ落ち続ける。下にある桁端や支承が濡れ続け、腐食の原因になる" },
+    { label: "③ 止水ゴムの破断", dur: 9, cap: "③ 止水ゴムがエンドビーム側の取付け際から千切れ、端から奥へ広がる。ゴムはミドルビーム側にぶら下がり、たまっていた土砂が落ちる" },
+    { label: "④ 漏水", dur: 8, cap: "④ 雨水が千切れた所から下へ落ち続ける" },
+    { label: "⑤ 腐食", dur: 9, cap: "⑤ 漏れた水がミドルビームの側面を伝ってフレームとサポートビームへ流れ、鋼材が錆びていく" },
+    { label: "⑥ ステンレス板の腐食・割れ", dur: 9, cap: "⑥ ベアリングの下に水と錆が入り、サポートビーム上面のステンレス板が腐食して薄くなり、割れる" },
+    { label: "⑦ がたつき", dur: 10, cap: "⑦ ベアリングとステンレス板の間にすき間ができ、車が通るたびにミドルビームががたつく。下のスプリングにもクラックが入る" },
+    { label: "⑧ ミドルビームのひび割れ", dur: 10, cap: "⑧ がたつきの衝撃が繰り返し加わり、フレームが取り付くミドルビームの下フランジからひび割れが進む" },
   ];
-  const NOTE = "損傷の種類は寒地土木研究所の伸縮装置の調査（止水部の土砂堆積・詰り、脱落、土砂詰まりによる輪荷重の伝達、損傷の44%が漏水）と、国土交通省「道路橋の予防保全」（支承の損傷のほとんどが伸縮装置部からの漏水が原因）による。モジュラー型でこの順に進むと示した資料はなく、段階の順序、裂けるセル（ミドルビーム1と2の間）と裂け方は推定。止水ゴムは裂けるほかに、取付け溝から抜けて外れる（脱落）こともある。土砂の量と止水ゴムの変形は見やすく誇張。時間の長さは実際の年数とは関係ない。";
+  const NOTE = "①〜④の損傷の種類は寒地土木研究所の伸縮装置の調査（止水部の土砂堆積・詰り、脱落、土砂詰まりによる輪荷重の伝達、損傷の44%が漏水）と、国土交通省「道路橋の予防保全」（支承の損傷のほとんどが伸縮装置部からの漏水が原因）による。モジュラー型でこの順に進むと示した資料はなく、段階の順序、千切れるセル（エンドビームとミドルビーム1の間）と千切れ方は推定。⑤〜⑧は講師の想定による筋書きで、段階を示した資料はない。メーカーのマニュアルには「スプリング（フレーム）が劣化するとベアリングにがたつきが生じる」とある。モジュラー型でミドルビームに疲労き裂が生じた例は海外の研究（UTS, Ancich 2011）にあるが、溶接で支持バーを付ける型の例で、このモデルのフレーム取付け部にき裂が入るとした根拠はない。⑤以降はミドルビーム1の手前（y = −175 mm）で切って、エンドビーム側を取り除いて見せている。土砂の量、止水ゴムの変形、すき間・がたつき・き裂の幅は見やすく誇張。時間の長さは実際の年数とは関係ない。";
   const T0 = []; { let t = 0; for (const s of STAGES) { T0.push(t); t += s.dur; } }
   const TEND = T0[T0.length - 1] + STAGES[STAGES.length - 1].dur;
   const clamp = v => Math.min(1, Math.max(0, v)), sm = v => { v = clamp(v); return v * v * (3 - 2 * v); };
   const D3 = (x, y, z) => new THREE.Vector3(x / 1000, z / 1000, -y / 1000);
   const CELL = n => ({ a: n === 1 ? "E1" : "B" + (n - 1), b: n === 4 ? "E2" : "B" + n, y0: -200 + 120 * (n - 1) });   // y0: face of beam a at a = 40
-  const TEAR = 2;   // the cell that tears
+  const TEAR = 1;   // the cell that tears: end beam E1 - middle beam B1
+  const CL = CELL(TEAR), YA = CL.y0, YB = CL.y0 + 40, YC = CL.y0 + 20;   // faces of beam a and b, cell centre
+  const CUT_Y = -175;   // ⑤〜⑧: everything nearer than this (end-beam side) is cut away
+  const XS2 = 750;      // support beam S2 (x = +750), the one nearest the cut end
 
   // ---- UI: a 「損傷の進行」 button with the motion buttons, stage chips and a one-line caption over the model
   const modesEl = document.getElementById("modes");
@@ -5961,6 +5970,36 @@ requestAnimationFrame(tick);
   chips.appendChild(pauseBtn);
 
   const G = new THREE.Group(); G.visible = false; scene.add(G);
+  // value noise for the textures (seeded, tileable over the canvas)
+  function noiseField(n, seed, cells) {
+    let s = seed; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    const out = new Float32Array(n * n);
+    for (const [c, amp] of cells) {
+      const g = []; for (let i = 0; i < c * c; i++) g.push(rnd());
+      for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+        const fx = x / n * c, fy = y / n * c, ix = Math.floor(fx), iy = Math.floor(fy), tx = fx - ix, ty = fy - iy;
+        const at = (a, b) => g[((b % c) * c + (a % c))], ux = tx * tx * (3 - 2 * tx), uy = ty * ty * (3 - 2 * ty);
+        out[y * n + x] += amp * ((at(ix, iy) * (1 - ux) + at(ix + 1, iy) * ux) * (1 - uy) + (at(ix, iy + 1) * (1 - ux) + at(ix + 1, iy + 1) * ux) * uy);
+      }
+    }
+    let lo = 1e9, hi = -1e9; for (const v of out) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
+    for (let i = 0; i < out.length; i++) out[i] = (out[i] - lo) / (hi - lo);
+    return out;
+  }
+  const RUST = [[0x5e, 0x2c, 0x10], [0x7a, 0x3a, 0x14], [0x9c, 0x55, 0x23], [0xb0, 0x6a, 0x2c], [0x4a, 0x24, 0x10]];
+  // RGBA rust texture: colour mottled, alpha = how early that spot rusts (shown through alphaTest as the rust grows);
+  // mask(u, v) shapes where it rusts at all
+  function rustTex(n, seed, mask, wrapS, wrapT) {
+    const c = document.createElement("canvas"); c.width = c.height = n; const g = c.getContext("2d"), im = g.createImageData(n, n);
+    const a = noiseField(n, seed, [[4, 1], [9, 0.6], [23, 0.35], [53, 0.2]]), b = noiseField(n, seed + 7, [[13, 1], [41, 0.5]]);
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      const i = y * n + x, k = Math.min(RUST.length - 1, Math.floor(b[i] * RUST.length)), m = mask ? mask(x / (n - 1), 1 - y / (n - 1)) : 1;
+      im.data[4 * i] = RUST[k][0]; im.data[4 * i + 1] = RUST[k][1]; im.data[4 * i + 2] = RUST[k][2];
+      im.data[4 * i + 3] = Math.round(255 * clamp(a[i] * 0.75 + 0.25) * clamp(m));
+    }
+    g.putImageData(im, 0, 0);
+    const t = new THREE.CanvasTexture(c); t.wrapS = wrapS; t.wrapT = wrapT; t.encoding = THREE.sRGBEncoding; return t;
+  }
   function blotchTex(cols, seed) {
     const c = document.createElement("canvas"); c.width = c.height = 128; const g = c.getContext("2d");
     let s = seed; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
@@ -6012,24 +6051,51 @@ requestAnimationFrame(tick);
     f.g.attributes.position.needsUpdate = true; f.g.computeVertexNormals(); f.g.computeBoundingSphere();
   }
   const soil = [], water = [];
-  for (const n of [1, 3, 4]) soil.push(makeFill(n, -940, 940, soilMat));
-  const SPLIT = []; for (let x = -940; x <= 940; x += 940 / 6) SPLIT.push(Math.round(x));   // cell 2: falls out in pieces as the tear runs
+  for (const n of [1, 2, 3, 4]) if (n !== TEAR) soil.push(makeFill(n, -940, 940, soilMat));
+  const SPLIT = []; for (let x = -940; x <= 940; x += 940 / 6) SPLIT.push(Math.round(x));   // the torn cell: falls out in pieces as the tear runs
   const chunks = []; for (let i = 0; i + 1 < SPLIT.length; i++) { const c = makeFill(TEAR, SPLIT[i], SPLIT[i + 1], soilMat.clone()); chunks.push(c); soil.push(c); }
   for (const n of [1, 2, 3, 4]) water.push(makeFill(n, -940, 940, waterMat));
 
-  // ---- the torn waterstop: cell 2 rebuilt with stations every 20 mm, triangles kept per side of the V
-  let ws = null;   // { node, mesh, d (its deform record), side[], x[] }
+  // ---- the torn waterstop. Rebuilt with stations every 20 mm; each triangle is either the anchor on the end-beam side
+  // (stays in its groove), cut by the tear line just off the end-beam face (vanishes where torn), or the membrane, which
+  // where torn hangs down from its anchor on the middle-beam side. Profile of the membrane's two faces (cell 2 at a = 40,
+  // from the dump of 02_Waterstop2; the other cells are the same shape moved by 120 per cell), from the middle-beam
+  // anchor to the torn edge: arc length s along a face gives the point's place on the hanging sheet.
+  const SH = YA + 80;   // shift from cell 2 to this cell
+  const INNER = [[-38.5, -25.5], [-41.9, -25.9], [-45.1, -27], [-48.3, -28.9], [-51.1, -31.4], [-53.7, -34.6], [-55.9, -38.3], [-57.7, -42.4], [-58.9, -46.9], [-59.7, -51.7], [-60, -56.5], [-60.3, -51.7], [-61.1, -46.9], [-62.3, -42.4], [-64.1, -38.3], [-66.3, -34.6], [-68.9, -31.4], [-71.7, -28.9], [-74.9, -27], [-78.1, -25.9], [-81.5, -25.5]];
+  const OUTER = [[-38.5, -30.5], [-41.1, -30.8], [-43.6, -31.8], [-46, -33.3], [-48.2, -35.5], [-50.2, -38.1], [-51.8, -41.2], [-53.2, -44.7], [-54.2, -48.5], [-54.8, -52.4], [-55, -56.5], [-55.7, -59], [-57.5, -60.8], [-60, -61.5], [-62.5, -60.8], [-64.3, -59], [-65, -56.5], [-65.2, -52.4], [-65.8, -48.5], [-66.8, -44.7], [-68.2, -41.2], [-69.8, -38.1], [-71.8, -35.5], [-74, -33.3], [-76.4, -31.8], [-78.9, -30.8], [-81.5, -30.5]];
+  function onFace(y, z) {   // nearest face and arc length along it from the anchor
+    let best = { d: 1e9, s: 0, f: 0 };
+    [INNER, OUTER].forEach((L, f) => {
+      let s0 = 0;
+      for (let i = 0; i + 1 < L.length; i++) {
+        const ay = L[i][0] + SH, az = L[i][1], by = L[i + 1][0] + SH, bz = L[i + 1][1], ly = by - ay, lz = bz - az, ll = Math.hypot(ly, lz);
+        const t = clamp(((y - ay) * ly + (z - az) * lz) / (ll * ll)), d = Math.hypot(ay + ly * t - y, az + lz * t - z);
+        if (d < best.d) best = { d, s: s0 + ll * t, f };
+        s0 += ll;
+      }
+    });
+    return best;
+  }
+  let ws = null;
   function prepTear() {
     const node = nodes.find(n => n.obj.name === "02_Waterstop" + TEAR); if (!node) return;
     const d = node.def.meshes[0], W0 = d.W, idx0 = d.geo.index ? d.geo.index.array : null, n0 = idx0 ? idx0.length : W0.length / 3;
     const XS_ = []; for (let x = -0.94; x < 0.9401; x += 0.02) XS_.push(+x.toFixed(3));
-    const W = [], side = [], cap = [], yc = -(-0.060);   // three z of the V centre (drawing y = -60)
+    const W = [], cls = [], txm = [], S = [], F = [], wb = [];
+    const tear = YA - 0.2;   // tear line: just off the end-beam face (anchor bulb y < YA - 1.5, membrane from YA + 1.1)
+    const push = (p, c, xm) => {
+      const y = -p[2] * 1000, z = p[1] * 1000; W.push(...p); cls.push(c); txm.push(xm);
+      if (c === 1) { const o = onFace(y, z); S.push(o.s); F.push(o.f); } else { S.push(0); F.push(0); }
+      wb.push(sm((YB - 1.2 - y) / 6));   // 0 in the middle-beam anchor, 1 from 7 mm out of it
+    };
     for (let t = 0; t < n0; t += 3) {
       const v = [0, 1, 2].map(k => idx0 ? idx0[t + k] : t + k), P = v.map(i => [W0[3 * i], W0[3 * i + 1], W0[3 * i + 2]]);
-      const s = Math.sign((P[0][2] + P[1][2] + P[2][2]) / 3 - yc) || 1;   // three z > 0.060 -> drawing y < -60: left (beam a)
+      const ys = P.map(p => -p[2] * 1000), lo = Math.min(...ys), hi = Math.max(...ys);
+      const c = hi < tear ? 0 : lo > tear ? 1 : 2;
       const sameX = Math.abs(P[0][0] - P[1][0]) < 1e-6 && Math.abs(P[1][0] - P[2][0]) < 1e-6;
-      if (sameX) { const cross = P.some(p => Math.abs(p[2] - yc) < 0.012) ? 2 : 1; for (const p of P) { W.push(...p); side.push(s); cap.push(cross); } continue; }
-      for (let k = 0; k + 1 < XS_.length; k++) for (const p of P) { W.push(p[0] < 0 ? XS_[k] : XS_[k + 1], p[1], p[2]); side.push(s); cap.push(0); }
+      if (sameX) { for (const p of P) push(p, c, P[0][0] * 1000); continue; }
+      for (let k = 0; k + 1 < XS_.length; k++) for (const p of P) push([p[0] < 0 ? XS_[k] : XS_[k + 1], p[1], p[2]], c, XS_[k] * 1000);
     }
     const Wf = Float32Array.from(W), w = new Float32Array(Wf.length / 3);
     for (let i = 0; i < w.length; i++) w[i] = node.def.w(Wf[3 * i] * 1000, -Wf[3 * i + 2] * 1000, Wf[3 * i + 1] * 1000);
@@ -6037,33 +6103,162 @@ requestAnimationFrame(tick);
     let mesh = null; node.obj.traverse(m => { if (!mesh && m.isMesh) mesh = m; });
     mesh.geometry = g; d.attr = g.attributes.position; d.W = Wf; d.w = w; d.geo = g;
     g.computeVertexNormals();
-    ws = { node, mesh, d, side, cap, g };
+    ws = { node, mesh, d, g, cls, txm, S, F, wb };
   }
-  // post-deform: push the V bottom down (squeezed soil, ②) and open the tear (③④): each half below its anchor swings
-  // down about the anchor edge, more toward the cut end; x beyond the tear front only
+  // post-deform: push the V bottom down (squeezed soil, ②); where the tear has passed (x >= front) the membrane hangs
+  // from the middle-beam anchor as a sheet down the beam's side, the cut strip vanishes
+  const _h = new THREE.Vector3();
   function damageWS(push, open, front) {
     if (!ws) return;
-    const P = ws.d.attr.array, W = ws.d.W, cell = CELL(TEAR);
-    const hA = D3(0, -100, -34).applyMatrix4(BODY[cell.a]), hB = D3(0, -20, -34).applyMatrix4(BODY[cell.b]);
-    for (let i = 0, k = 0; i < ws.side.length; i++, k += 3) {
+    const P = ws.d.attr.array, W = ws.d.W, Mb = BODY[CL.b];
+    for (let i = 0, k = 0; i < ws.cls.length; i++, k += 3) {
       const zd = W[k + 1] * 1000, yd = -W[k + 2] * 1000, xd = W[k] * 1000;
-      if (push > 0) { const f = sm((-38 - zd) / 18) * (1 - Math.abs(yd + 60) / 26); if (f > 0) P[k + 1] -= push / 1000 * f; }
-      if (open <= 0 || xd < front - 1) continue;
-      const s = ws.side[i], hinge = s > 0 ? hA : hB;
-      if (ws.cap[i] === 2) { P[k + 1] = hinge.y; P[k + 2] = hinge.z; continue; }   // end-cap triangles near the tear: shrunk to nothing
-      const wz = sm((-42 - zd) / 10); if (wz <= 0) continue;
-      const th = (s > 0 ? 1 : -1) * 0.5 * open * wz * sm((xd - front) / 90);
-      // rotate about the anchor edge (an axis along x through the hinge): drawing (y, z) -> three (-z3, y3)
-      const ry = -(P[k + 2] - hinge.z), rz = P[k + 1] - hinge.y, c = Math.cos(th), sn = Math.sin(th);
-      const ny = ry * c + rz * sn, nz = -ry * sn + rz * c;
-      P[k + 1] = hinge.y + nz; P[k + 2] = hinge.z - ny;
+      if (push > 0) { const f = sm((-38 - zd) / 18) * (1 - Math.abs(yd - YC) / 26); if (f > 0) P[k + 1] -= push / 1000 * f; }
+      if (open <= 0 || ws.cls[i] !== 1) continue;
+      const h = open * sm((xd - front) / 150) * ws.wb[i]; if (h <= 0) continue;
+      const s = ws.S[i], yt = YB - 4.5 - (ws.F[i] === 0 ? 4.5 : 0) - 5 * sm((s - 45) / 30) + 1.5 * Math.sin(s / 9 + xd / 130);
+      const zt = (ws.F[i] === 0 ? -25.5 : -30.5) - 0.97 * s;
+      _h.copy(D3(xd, yt, zt)).applyMatrix4(Mb);
+      P[k] += (_h.x - P[k]) * h; P[k + 1] += (_h.y - P[k + 1]) * h; P[k + 2] += (_h.z - P[k + 2]) * h;
+    }
+    if (open > 0) for (let i = 0; i < ws.cls.length; i += 3) {   // the strip on the tear line: gone where torn
+      if (ws.cls[i] !== 2 || ws.txm[i] < front - 1) continue;
+      for (const j of [i + 1, i + 2]) { P[3 * j] = P[3 * i]; P[3 * j + 1] = P[3 * i + 1]; P[3 * j + 2] = P[3 * i + 2]; }
     }
     ws.d.attr.needsUpdate = true; ws.g.computeVertexNormals();
   }
 
-  // ---- drops: rain into cell 2 and, once torn, on down through it; soil grains falling with the chunks
-  const drops = [], dropGeo = new THREE.SphereGeometry(0.004, 10, 8);
+  // ---- ⑤〜⑧: parts of middle beam 1, its frame and support beam S2 at x = +750
+  const nodeOf = name => nodes.find(n => n.obj.name === name);
+  // a skin of rust (or water) on the faces of a part: its triangles copied 0.3 mm out, uv by fn; follows the part's body
+  function skin(name, keep, uvOf, mat) {
+    const n = nodeOf(name); if (!n) return null;
+    n.obj.updateWorldMatrix(true, true);
+    const pos = [], uv = [], nrm = [], a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), e1 = new THREE.Vector3(), e2 = new THREE.Vector3();
+    n.obj.traverse(m => {
+      if (!m.isMesh) return;
+      const P = m.geometry.attributes.position, I = m.geometry.index, cnt = I ? I.count : P.count, at = i => I ? I.getX(i) : i;
+      for (let t = 0; t < cnt; t += 3) {
+        a.fromBufferAttribute(P, at(t)).applyMatrix4(m.matrixWorld); b.fromBufferAttribute(P, at(t + 1)).applyMatrix4(m.matrixWorld); c.fromBufferAttribute(P, at(t + 2)).applyMatrix4(m.matrixWorld);
+        const nn = e1.subVectors(b, a).cross(e2.subVectors(c, a)); if (nn.lengthSq() < 1e-14) continue; nn.normalize();
+        const nd = [nn.x, -nn.z, nn.y], cd = [(a.x + b.x + c.x) / 3 * 1000, -(a.z + b.z + c.z) / 3 * 1000, (a.y + b.y + c.y) / 3 * 1000];
+        if (!keep(nd, cd)) continue;
+        for (const p of [a, b, c]) {
+          pos.push(p.x + nn.x * 0.0003, p.y + nn.y * 0.0003, p.z + nn.z * 0.0003); nrm.push(nn.x, nn.y, nn.z);
+          uv.push(...uvOf([p.x * 1000, -p.z * 1000, p.y * 1000], nd));
+        }
+      }
+    });
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(nrm, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+    const mesh = new THREE.Mesh(g, mat); mesh.matrixAutoUpdate = false; mesh.frustumCulled = false; G.add(mesh);
+    return { mesh, body: n.body, inv: BODY[n.body].clone().invert() };
+  }
+  const skinMat = (tex, extra = {}) => new THREE.MeshLambertMaterial(Object.assign({ map: tex, transparent: true, alphaTest: 0.999, depthWrite: false,
+    polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }, extra));
+  // middle beam 1, end-beam side (y < -128): rust in streaks from the waterstop anchor down, heavier low down and over the frame
+  const beamTex = rustTex(256, 31, (u, v) => {
+    if (u < 0.01 || u > 0.99 || v < 0.005 || v > 0.995) return 0;
+    const x = 560 + 380 * u, z = -140 + 140 * v, streak = 0.55 + 0.45 * Math.sin(x * 0.21) * Math.sin(x * 0.047 + 1.3);
+    return (z > -21 ? 0 : z > -45 ? 0.55 : 0.4 + 0.6 * streak * (1 - (z + 140) / 160)) * (0.75 + 0.35 * Math.exp(-(((x - 750) / 150) ** 2))) * sm((x - 560) / 60);
+  }, THREE.ClampToEdgeWrapping, THREE.ClampToEdgeWrapping);
+  const frameTex = rustTex(256, 47, null, THREE.RepeatWrapping, THREE.RepeatWrapping);
+  const sbTex = rustTex(256, 59, (u, v) => (u > 0.985 ? 0 : 1 - sm((u - 0.15) / 0.8)), THREE.ClampToEdgeWrapping, THREE.RepeatWrapping);
+  const waterTex = (() => {   // falling water film: thin streaks, scrolled down
+    const c = document.createElement("canvas"); c.width = 128; c.height = 256; const g = c.getContext("2d");
+    let s = 5; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 70; i++) {
+      const x = 3 + rnd() * 122, y = rnd() * 256, l = 30 + rnd() * 90;
+      g.strokeStyle = `rgba(150,200,255,${0.35 + 0.5 * rnd()})`; g.lineWidth = 0.8 + rnd() * 1.6; g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + l); g.stroke();
+      g.beginPath(); g.moveTo(x, y - 256); g.lineTo(x, y - 256 + l); g.stroke();
+    }
+    const t = new THREE.CanvasTexture(c); t.wrapS = THREE.ClampToEdgeWrapping; t.wrapT = THREE.RepeatWrapping; return t;
+  })();
+  const SK = {};
+  function prepParts() {
+    const beamUV = p => [(p[0] - 560) / 380, (p[2] + 140) / 140];
+    SK.beam = skin("01_MiddleBeam_B1", (n, c) => c[1] < -127 && (n[1] < -0.5 || n[2] > 0.5), beamUV, skinMat(beamTex));
+    SK.water = skin("01_MiddleBeam_B1", (n, c) => c[1] < -127 && (n[1] < -0.5 || n[2] > 0.5), p => [(p[0] - 560) / 380, p[2] / 70],
+      new THREE.MeshLambertMaterial({ map: waterTex, color: 0x6fb2ff, transparent: true, opacity: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }));
+    const tri = (p, n) => { const ax = Math.abs(n[0]), ay = Math.abs(n[1]), az = Math.abs(n[2]);
+      return ax >= ay && ax >= az ? [p[1] / 70, p[2] / 70] : ay >= az ? [p[0] / 70, p[2] / 70] : [p[0] / 70, p[1] / 70]; };
+    SK.frame = skin("10_Frame_S2_B1", () => true, tri, skinMat(frameTex));
+    SK.sb = skin("03_SupportBeam_S2", n => Math.abs(n[1]) < 0.5, (p, n) => [(p[1] - CUT_Y) / 160, (Math.abs(n[2]) > 0.5 ? p[0] : p[2]) / 60], skinMat(sbTex));
+    // section of support beam S2 and its bottom slide plate where y = CUT_Y cuts them (the top plate is rebuilt below)
+    const shp = new THREE.Shape(), I = [[704, -294], [796, -294], [796, -278], [757, -278], [757, -190], [796, -190], [796, -173], [704, -173], [704, -190], [743, -190], [743, -278], [704, -278]];
+    I.forEach(([x, z], i) => i ? shp.lineTo(x / 1000, z / 1000) : shp.moveTo(x / 1000, z / 1000));
+    const capMat = new THREE.MeshLambertMaterial({ color: 0xa3a8ad, side: THREE.DoubleSide });
+    const cap = new THREE.Mesh(new THREE.ShapeGeometry(shp), capMat); cap.position.z = -CUT_Y / 1000 - 0.0001;
+    const capB = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.002, 0.0002), new THREE.MeshLambertMaterial({ color: 0xc3c7cb })); capB.position.set(0.75, -0.295, -CUT_Y / 1000 - 0.0001);
+    SK.cut = new THREE.Group(); SK.cut.add(cap, capB); SK.cut.matrixAutoUpdate = false; G.add(SK.cut);
+    // stainless top plate (❹) rebuilt as 5 x 2.5 mm columns from the cut to y = -60, so it can thin, pit and crack; plain beyond
+    PL.geo = new THREE.BoxGeometry(1, 1, 1);
+    PL.mesh = new THREE.InstancedMesh(PL.geo, new THREE.MeshLambertMaterial({ color: 0xffffff }), PL.nx * PL.ny);
+    PL.mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(PL.nx * PL.ny * 3), 3);
+    PL.rest = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.002, 0.46), new THREE.MeshLambertMaterial({ color: 0xc3c7cb }));
+    PL.rest.position.set(0.75, -0.172, -(-60 + 400) / 2 / 1000);
+    PL.g = new THREE.Group(); PL.g.add(PL.mesh, PL.rest); PL.g.matrixAutoUpdate = false; G.add(PL.g);
+    PL.noise = noiseField(64, 77, [[5, 1], [13, 0.6], [29, 0.4]]);
+    // the gap under the bearing reads dark (no shadows in this viewer): a dark disc fills it down to the plate
+    PL.shade = new THREE.Mesh(new THREE.CylinderGeometry(0.0377, 0.0377, 1, 40), new THREE.MeshBasicMaterial({ color: 0x17110c }));
+    PL.shade.position.set(0.75, 0, 0.12); G.add(PL.shade);
+    // cracks: frame spring (❻, -y face) along the bonds near its plates; middle beam from the lower flange by the frame end into the web
+    const tube = (pts, r, color) => { const cv = new THREE.CatmullRomCurve3(pts.map(p => D3(...p)), false, "catmullrom", 0.2);
+      const g = new THREE.TubeGeometry(cv, pts.length * 6, r / 1000, 5, false), m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color })); m.frustumCulled = false; return m; };
+    const jag = (x0, x1, z, y, seed) => { const p = []; let s = seed; for (let x = x0; x <= x1 + 0.1; x += 3) { s = (s * 16807) % 2147483647; const r = s / 2147483647 - 0.5; p.push([x + r * 1.5, y, z + 0.7 * Math.sin(x * 0.31 + seed) + r * 1.3]); } return p; };
+    SC.g = new THREE.Group(); SC.g.matrixAutoUpdate = false; G.add(SC.g);
+    SC.lines = [tube(jag(711, 789, -330.5, -161.4, 3), 0.32, 0x8f8a80), tube(jag(719, 781, -300, -161.4, 9), 0.28, 0x8f8a80), tube(jag(740, 772, -316.5, -161.4, 5), 0.26, 0x8f8a80)];
+    SC.lines.forEach(m => SC.g.add(m));
+    BC.g = new THREE.Group(); BC.g.matrixAutoUpdate = false; G.add(BC.g);
+    BC.pts = [[883.5, -155.7, -140.3], [885.2, -155.7, -135], [883.8, -155.7, -130], [885.8, -155.7, -125], [884.6, -155.7, -121.5], [885.5, -150, -121.6], [884.2, -143, -121.6],
+      [886.4, -136, -121.6], [885.3, -129.5, -121.6], [886.8, -128.7, -114], [884.9, -128.7, -105], [888.2, -128.7, -96], [886, -128.7, -86], [889.6, -128.7, -76], [887.4, -128.7, -66], [890.5, -128.7, -57]];
+    BC.mesh = tube(BC.pts, 0.75, 0x140c08); BC.g.add(BC.mesh); BC.n = BC.mesh.geometry.index.count;
+  }
+  const PL = { nx: 32, ny: 92, x0: 710, y0: CUT_Y + 0.1, dx: 2.5, dy: 1.25 };
+  const SC = {}, BC = {};
+  const _m4 = new THREE.Matrix4(), _c = new THREE.Color(), STAIN = new THREE.Color(0xc3c7cb), RUSTC = new THREE.Color(0x8b4a20), DARK = new THREE.Color(0x3e1f10), _s = new THREE.Vector3(), _qI = new THREE.Quaternion(), _v = new THREE.Vector3();
+  const crackY = x => -166 + 2.2 * Math.sin(x * 0.11) + 1.1 * Math.sin(x * 0.37 + 1);
+  function plateLoss(x, y, c) {   // thickness lost (mm of the 2 mm plate) at corrosion c (0..1)
+    const fy = (y + 400) / 4, fx = x / 7, iy = Math.floor(fy), ix = Math.floor(fx), ty = fy - iy, tx = fx - ix, N = (a, b) => PL.noise[(b % 64) * 64 + (a % 64)];
+    const n = (N(ix, iy) * (1 - tx) + N(ix + 1, iy) * tx) * (1 - ty) + (N(ix, iy + 1) * (1 - tx) + N(ix + 1, iy + 1) * tx) * ty - 0.5;
+    if (y < -158) return c * 2.1 * clamp(0.62 + 0.9 * n - 0.012 * (-158 - y) * 0.3);
+    if (y <= -82) return c * (1.35 * Math.exp(-(y + 158) / 32) + 0.45) * (0.9 + 0.4 * n);
+    return c * 0.3 * Math.exp(-(y + 82) / 15);
+  }
+  function setPlate(c, stain, crack) {
+    let k = 0;
+    for (let j = 0; j < PL.ny; j++) for (let i = 0; i < PL.nx; i++, k++) {
+      const x = PL.x0 + (i + 0.5) * PL.dx, y = PL.y0 + (j + 0.5) * PL.dy;
+      const loss = plateLoss(x, y, c), h = 2 - loss, gone = h < 0.25 || (crack > 0 && Math.abs(y - crackY(x)) < crack / 2);
+      _s.set(gone ? 1e-6 : PL.dx / 1000, gone ? 1e-6 : h / 1000, PL.dy / 1000);
+      _v.set(x / 1000, (-173 + h / 2) / 1000, -y / 1000);
+      PL.mesh.setMatrixAt(k, _m4.compose(_v, _qI, _s));
+      const st = clamp(loss / 1.1 + stain * Math.exp(-(((y + 166) / 14) ** 2)) * 0.6);
+      _c.copy(STAIN).lerp(RUSTC, st); if (y > -158 && y < -82) _c.lerp(DARK, clamp(loss / 0.9) * 0.85);   // under the bearing: dark wet rust, seen through the gap
+      PL.mesh.setColorAt(k, _c);
+    }
+    PL.mesh.instanceMatrix.needsUpdate = true; PL.mesh.instanceColor.needsUpdate = true;
+  }
+  // middle beam 1 rocks on support beam S1 (x = -750) when its bearing on S2 has room: lift = uplift at S2 (mm)
+  let LIFT = 0;
+  const origSolve = window.solve;
+  window.solve = function () {
+    origSolve.apply(this, arguments);
+    if (!D.on || !LIFT) return;
+    const a = LIFT / 1500, p = D3(-XS2, 0, -171), M = new THREE.Matrix4().makeTranslation(p.x, p.y, p.z).multiply(new THREE.Matrix4().makeRotationZ(a)).multiply(new THREE.Matrix4().makeTranslation(-p.x, -p.y, -p.z));
+    BODY.B1.premultiply(M); BQ.B1.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), a));
+  };
+  function bearingRigid() {   // frame bearing ❽ at S2 rides with the middle beam (normally it is drawn pressed onto the plate)
+    const n = nodeOf("08_Bearing_Frame_S2_B1"); if (!n) return;
+    const M = BODY.B1;
+    for (const d of n.def.meshes) { const W = d.W, P = d.attr.array; for (let k = 0; k < W.length; k += 3) { _v.set(W[k], W[k + 1], W[k + 2]).applyMatrix4(M); P[k] = _v.x; P[k + 1] = _v.y; P[k + 2] = _v.z; } d.attr.needsUpdate = true; }
+  }
+
+  // ---- drops: rain into the torn cell and, once torn, on down through it; from ⑤ off the hanging rubber onto support beam S2
+  const drops = [], dropGeo = new THREE.SphereGeometry(0.004, 10, 8), dripGeo = new THREE.SphereGeometry(0.0013, 8, 6);
   for (let i = 0; i < 16; i++) { const m = new THREE.Mesh(dropGeo, waterMat); m.renderOrder = 3; G.add(m); drops.push({ m, x: 880 + ((i * 37) % 55), ph: (i * 0.618) % 1 }); }
+  const drips = [];
+  for (let i = 0; i < 14; i++) { const m = new THREE.Mesh(dripGeo, waterMat); m.renderOrder = 3; G.add(m); drips.push({ m, x: i < 8 ? 716 + i * 9.5 : 600 + ((i * 53) % 330), ph: (i * 0.618) % 1 }); }
 
   // ---- pointers (as in the bearing pages): orange arrows, no text
   const PTR = [];
@@ -6083,25 +6278,51 @@ requestAnimationFrame(tick);
       g.position.copy(t[6] || D3(t[0], t[1], t[2])).addScaledVector(dir, bob); g.quaternion.setFromUnitVectors(UPV, dir); g.scale.setScalar(L);
     });
   }
-  const cellC = (x, z) => { const a = []; blendTo(a, 0, x, -60, z, CELL(TEAR)); return new THREE.Vector3(a[0], a[1], a[2]); };   // current centre of cell 2
+  const cellC = (x, z, y = YC) => { const a = []; blendTo(a, 0, x, y, z, CL); return new THREE.Vector3(a[0], a[1], a[2]); };   // a point of the torn cell, now
+
+  // cut away the end-beam side for ⑤〜⑧ (renderer-wide, so it holds whatever material the viewer puts on a part)
+  const CLIP = [new THREE.Plane(new THREE.Vector3(0, 0, -1), -CUT_Y / 1000)];
+  let clipOn = false;
+  function setClip(on) {
+    if (on === clipOn) return; clipOn = on;
+    renderer.clippingPlanes = on ? CLIP : [];
+    const p = nodeOf("04_SlideSurface_Top_S2"); if (p) p.obj.visible = !on;   // replaced by the rebuilt plate
+  }
+
+  // ⑤〜⑧: the hanging rubber is seen through (it hangs in front of the middle beam's side)
+  let wsOrig = null, wsGhost = null;
+  function ghostWS(on) {
+    if (!ws) return; const m = ws.mesh;
+    if (on && m.material !== wsGhost) { wsOrig = m.material; wsGhost = wsOrig.clone(); wsGhost.transparent = true; wsGhost.opacity = 0.3; wsGhost.depthWrite = false; m.material = wsGhost; }
+    else if (!on && wsGhost && m.material === wsGhost) { m.material = wsOrig; wsGhost = null; }
+  }
 
   // ---- per-frame
   function apply(T) {
     let st = 0; for (let i = 1; i < STAGES.length; i++) if (T >= T0[i]) st = i;
-    const pr = i => clamp((T - T0[i]) / STAGES[i].dur);
-    const p1 = pr(1), p2 = pr(2), p3 = pr(3), p4 = pr(4);
+    const pr = i => st < i ? 0 : clamp((T - T0[i]) / STAGES[i].dur);
+    const p1 = pr(1), p2 = pr(2), p3 = pr(3), p5 = pr(5), p6 = pr(6), p7 = pr(7), p8 = pr(8);
     // ② the joint opens and closes (temperature): soil packed in the V is pinched each time it closes
     const cyc = st === 2 ? Math.sin((T - T0[2]) / 3 * 2 * Math.PI) * sm(p2 / 0.15) * (1 - sm((p2 - 0.85) / 0.15)) : 0;
     gap = Math.round(40 - 22 * Math.max(0, cyc) + 12 * Math.max(0, -cyc));
     gapIn.value = gap; gapOut.textContent = gap + " mm";
+    // ⑥ the plate corrodes; ⑦⑧ each wheel knocks the middle beam down onto it and it springs back up (shown larger)
+    const corr = st >= 6 ? sm(p6 / 0.75) : 0, crack = st >= 6 ? 2.6 * sm((p6 - 0.5) / 0.35) : 0;
+    const rattle = st >= 7 ? sm(p7 / 0.25) : 0, minLoss = 0.45 * corr;
+    LIFT = 0;
+    if (rattle > 0) {
+      const u = ((T - T0[7]) % 1.6) / 1.6, d = u - 0.1;
+      LIFT = u < 0.1 ? -minLoss * sm(u / 0.1) : Math.max(-minLoss, -minLoss * Math.exp(-9 * d) + rattle * 3.6 * Math.exp(-2.6 * d) * Math.sin(2 * Math.PI * 1.7 * d));
+    }
     applyExplode();   // solves the linkage and redraws the waterstops from the model
+    if (st >= 6) bearingRigid();
     const level = -56.5 + 50 * sm(p1 / 0.9), squeeze = Math.max(0, cyc);
     const push = st === 2 ? 7 * squeeze * sm(p2 / 0.3) : st >= 3 ? 4 : 0;
-    const front = 940 - 1900 * sm(p3 / 0.75), open = st >= 3 ? sm(p3 / 0.25) : 0;
+    const front = 940 - 1900 * sm(p3 / 0.75), open = st >= 3 ? sm(p3 / 0.12) : 0;
     damageWS(push, open, front);
     for (const f of soil) {
       let lift = 0;
-      if (chunks.includes(f)) {   // a piece of cell 2 over the tear: it drops once the tear front has passed under its middle
+      if (chunks.includes(f)) {   // a piece of the torn cell: it drops once the tear front has passed its middle
         const mid = (f.x0 + f.x1) / 2;
         if (st < 3) f.t0 = null; else if (f.t0 == null && front <= mid) f.t0 = T; else if (f.t0 != null && T < f.t0) f.t0 = null;
         if (f.t0 != null) lift = 0.5 * 2.5 * (T - f.t0) ** 2;
@@ -6111,25 +6332,59 @@ requestAnimationFrame(tick);
       if (lift >= 0.5) f.m.visible = false;
     }
     for (const f of water) { setFill(f, -51.5); f.m.visible = st === 0 || (st === 1 && p1 < 0.2); }
-    // drops: rain falls into cell 2 from ③; from ④ on it carries on through the tear and down past the support beams
+    // ⑤〜⑧ parts
+    const late = st >= 5;
+    setClip(late);
+    for (const k in SK) SK[k].mesh ? (SK[k].mesh.visible = late) : (SK[k].visible = late);
+    PL.g.visible = late; SC.g.visible = st >= 7; BC.g.visible = st >= 8; if (PL.shade && !late) PL.shade.visible = false;
+    ghostWS(late);
+    if (late) {
+      const rel = (s, M) => s.mesh.matrix.multiplyMatrices(M, s.inv);
+      rel(SK.beam, BODY.B1); rel(SK.water, BODY.B1); rel(SK.frame, BODY.B1); rel(SK.sb, BODY.S1);
+      SK.cut.matrix.copy(BODY.S1); PL.g.matrix.copy(BODY.S1);
+      const gb = sm(p5 / 0.75) * 0.8 + 0.2 * corr, gf = sm((p5 - 0.15) / 0.7) * 0.75 + 0.25 * corr, gs = sm((p5 - 0.3) / 0.7) * 0.75 + 0.25 * corr;
+      SK.beam.mesh.material.alphaTest = 1 - 0.97 * gb; SK.frame.mesh.material.alphaTest = 1 - 0.9 * gf; SK.sb.mesh.material.alphaTest = 1 - 0.9 * gs;
+      SK.water.mesh.material.opacity = 0.75 * sm(p5 / 0.15); waterTex.offset.y = (performance.now() / 1000 * 0.9) % 1;
+      setPlate(corr, sm(p5 / 0.9), crack);
+      // spring ❻ under support beam S2: squeezed when the middle beam (with its frame) comes up; crack grows in ⑦
+      const k = (38 - LIFT) / 38, zt = -0.296;
+      SC.g.matrix.makeTranslation(0, zt, 0).multiply(_m4.makeScale(1, k, 1)).multiply(new THREE.Matrix4().makeTranslation(0, -zt, 0));
+      const sc = st >= 8 ? 1 : sm((p7 - 0.15) / 0.6);
+      SC.lines.forEach((m, i) => m.geometry.setDrawRange(0, Math.floor(m.geometry.index.count * clamp(sc * 1.25 - i * 0.2) / 6) * 6));
+      BC.g.matrix.copy(BODY.B1);
+      const bot = -171 + LIFT, hgt = bot - 0.05 - (-172.9);   // bearing bottom (mm) over the beam's top under the plate
+      PL.shade.visible = st >= 6 && hgt > 0.1; PL.shade.scale.y = Math.max(hgt, 0.01) / 1000; PL.shade.position.y = (-172.9 + hgt / 2) / 1000;
+      BC.mesh.geometry.setDrawRange(0, Math.floor(BC.n * sm(p8 / 0.85) / 6) * 6);
+    }
+    // drops: rain falls into the torn cell from ③; from ④ on through the tear and down past the support beams
     const tN = performance.now() / 1000;
     drops.forEach((d, i) => {
-      const onRain = st >= 3 && (st === 4 || i % 3 === 0);
+      const onRain = (st === 3 && i % 3 === 0) || st === 4;
       d.m.visible = onRain; if (!onRain) return;
       const u = (tN / 2.2 + d.ph) % 1, through = st === 4 && d.x > front;
       const z = 120 - u * (through ? 820 : 180);
       if (!through && z < -55) { d.m.visible = false; return; }
-      const c = cellC(d.x, Math.max(z, -60)); d.m.position.set(c.x, z / 1000, c.z);
+      const c = cellC(d.x, Math.max(z, -60), YA + 12); d.m.position.set(c.x, z / 1000, c.z);
+    });
+    // ⑤〜: water runs down the hanging rubber and the beam's side and drips off; over the support beam it lands on the plate
+    drips.forEach(d => {
+      d.m.visible = late; if (!late) return;
+      const u = (tN / 1.3 + d.ph) % 1, onPlate = d.x > 712 && d.x < 788, z0 = -108, z1 = onPlate ? -171 : -360, z = z0 + (z1 - z0) * u * u;
+      d.m.position.copy(D3(d.x, YB - 4.5, z));
     });
     // camera
-    const ck = st <= 1 ? 0 : st === 2 ? 1 : st === 3 ? 2 : 3;
+    const ck = st <= 1 ? 0 : st === 2 ? 1 : st === 3 ? 2 : st === 4 ? 3 : st === 7 && p7 > 0.5 ? 8 : st - 1;
     if (ck !== D.cam) { D.cam = ck; frame(ck); }
     // where to look
     const ptrs = [];
-    if (st === 1) ptrs.push([940, -60, level, 0.15, 0.25, 1]);
-    else if (st === 2) ptrs.push([940, -60, -62 - push, 0.15, 0.3, -1]);
-    else if (st === 3) { ptrs.push([940, -60, -66, 0.1, 0.4, -1]); if (p3 > 0.35) ptrs.push([0, 0, 0, 0, 0.3, -1, cellC(front, -62)]); }
-    else if (st === 4) { ptrs.push([940, -60, -66, 0.1, 0.5, -0.6]); ptrs.push([0, 0, 0, 0.1, 1, 0, cellC(930, -300).setY(-0.3)]); }
+    if (st === 1) ptrs.push([940, YC, level, 0.15, 0.25, 1]);
+    else if (st === 2) ptrs.push([940, YC, -62 - push, 0.15, 0.3, -1]);
+    else if (st === 3) { ptrs.push([940, YA + 0.5, -30, 0.1, 0.25, 1]); if (p3 > 0.35) ptrs.push([0, 0, 0, 0, 0.2, 1, cellC(front, -28, YA + 1)]); }
+    else if (st === 4) { ptrs.push([940, YA + 12, -66, 0.1, 0.5, -0.6]); ptrs.push([0, 0, 0, 0.1, 1, 0, cellC(930, -300, YA + 12).setY(-0.3)]); }
+    else if (st === 5) { ptrs.push([905, -129, -95, 1, 0, 0.5]); ptrs.push([760, -165, -171, 0.4, 0, 1]); }
+    else if (st === 6) { ptrs.push([772, crackY(772), -171.5, 0.4, 0, 1]); }
+    else if (st === 7) { if (p7 <= 0.5) ptrs.push([757, -158.5, -171.5 + Math.max(0, LIFT) / 2, 1, 0, 0.35]); if (p7 > 0.5) ptrs.push([787, -161.6, -330.5, 1, 0, -0.3]); }
+    else if (st === 8) { const q = Math.min(BC.pts.length - 1, Math.floor(sm(p8 / 0.85) * (BC.pts.length - 1))); ptrs.push([0, 0, 0, 1, 0, 0.3, D3(...BC.pts[q]).applyMatrix4(BODY.B1)]); }
     pointers(ptrs, T);
     if (st !== D.stage) {
       D.stage = st; capEl.textContent = STAGES[st].cap;
@@ -6137,11 +6392,17 @@ requestAnimationFrame(tick);
     }
   }
   // cameras: target and the side the camera looks from, both in drawing coordinates; r = distance (m)
-  const CAMS = [   // all straight at the cut end (x = +940): with the long lens the profiles read like a section (any skew fans the 1.9 m of joint out)
-    { t: [940, 0, -90], d: [1, 0.004, 0.006], r: 0.8 },     // all four cells
-    { t: [940, -60, -45], d: [1, 0.004, 0.006], r: 0.27 },   // cell 2 close
-    { t: [940, -60, -70], d: [1, 0.004, 0.006], r: 0.32 },    // cell 2 close and a little lower: the split V and what falls through
-    { t: [940, -60, -230], d: [1, 0.004, 0.006], r: 0.85 },  // the leak falling below the joint
+  const CAMS = [   // ①〜④ straight at the cut end (x = +940): with the long lens the profiles read like a section
+    { t: [940, -60, -90], d: [1, 0.004, 0.006], r: 0.8 },      // all four cells
+    { t: [940, YC, -45], d: [1, 0.004, 0.006], r: 0.27 },      // the cell close
+    { t: [940, YC + 5, -60], d: [1, 0.004, 0.006], r: 0.34 },  // the cell close and a little lower: the torn edge and the hanging rubber
+    { t: [940, YC, -230], d: [1, 0.004, 0.006], r: 0.85 },     // the leak falling below the joint
+    // ⑤〜⑧ from the end-beam side, cut at y = CUT_Y: middle beam 1, its frame at S2, bearing, plate, support beam, spring
+    { t: [790, -160, -205], d: [0.33, -1, 0.2], r: 0.62 },     // ⑤ the whole path of the water
+    { t: [757, -165, -175], d: [0.25, -1, 0.62], r: 0.15 },    // ⑥ the plate in front of the bearing, from above
+    { t: [757, -160, -178], d: [0.3, -1, 0.05], r: 0.13 },     // ⑦ the gap under the bearing
+    { t: [855, -150, -112], d: [0.35, -1, 0.12], r: 0.24 },    // ⑧ the middle beam over the frame end
+    { t: [752, -160, -324], d: [0.3, -1, -0.03], r: 0.17 },    // ⑦ later: the spring under the support beam
   ];
   // a long lens in this mode: seen from the end almost without perspective, the cut end reads like a cross-section
   // drawing (with the viewer's 32 deg the 1.9 m of joint behind it fans out round the profiles)
@@ -6169,6 +6430,7 @@ requestAnimationFrame(tick);
     if (typeof stopPlay === "function") stopPlay();
     if (explode > 0) { setExplode(0); slider.value = 0; out.textContent = "0%"; }
     origSetMode("");
+    if (!SK.beam) { gap = 40; LIFT = 0; applyExplode(); prepParts(); }
     for (const b of modeBtns) b.setAttribute("aria-pressed", "false");
     dmgBtn.setAttribute("aria-pressed", "true");
     D.on = true; D.T = 0; D.playing = true; D.last = null; D.stage = -1; D.cam = -1; pauseBtn.textContent = "一時停止";
@@ -6180,30 +6442,31 @@ requestAnimationFrame(tick);
     "健全：止水ゴムは各セル（ビームとビームの間）の下でV字に垂れ下がり、遊間に入った雨水を受けて流す。",
     "① 土砂の堆積：路面の土砂やごみが遊間から入り、止水ゴムのV字の中にたまっていく（寒地土研の調査でも止水部の「土砂堆積・詰り」が多い）。",
     "② 止水ゴムの損傷：桁の温度伸縮で遊間が閉じるたびに、詰まった土砂が挟まれて止水ゴムを押し下げる。車輪が詰まった土砂を踏むと、その力も止水ゴムに伝わる（同調査：「土砂詰まりや圧雪による輪荷重の伝達」）。",
-    "③ 止水ゴムの破断：傷んだ止水ゴムが裂け、裂け目が延びていく。裂けた所からたまっていた土砂が下へ落ちる。",
-    "④ 漏水：遊間に入った雨水が裂け目からそのまま下へ落ちる。下にある桁端や支承が濡れ続け、腐食の原因になる（国土交通省「道路橋の予防保全」：支承の損傷のほとんどが伸縮装置部からの漏水が原因）。",
+    "③ 止水ゴムの破断：傷んだ止水ゴムが、エンドビーム側の取付け際（溝から出た所）から千切れ、端から奥へ広がっていく。ゴムはミドルビーム側の取付けにぶら下がり、たまっていた土砂が下へ落ちる。",
+    "④ 漏水：遊間に入った雨水が千切れた所からそのまま下へ落ちる（国土交通省「道路橋の予防保全」：支承の損傷のほとんどが伸縮装置部からの漏水が原因）。",
+    "⑤ 腐食：漏れた水が、ぶら下がった止水ゴムとミドルビームの側面を伝って下へ流れ、フレームやサポートビームを濡らし続ける。錆が広がっていく。",
+    "⑥ ステンレス板の腐食・割れ：ベアリング（❽）の下に入り込んだ水と錆で、サポートビーム上面のステンレス板（❹ 摺動面）が腐食して薄くなり、割れる。",
+    "⑦ がたつき：ベアリングとステンレス板の間にすき間ができ、車が通るたびにミドルビームが沈んでは跳ね返る。フレームのスプリング（❻）も繰り返し押されてクラックが入る（マニュアル：スプリングが劣化するとベアリングにがたつきが生じる）。",
+    "⑧ ミドルビームのひび割れ：がたつきの衝撃が繰り返し加わり、フレームが取り付くミドルビームの下フランジからひび割れが入り、ウェブへ進む。",
   ];
   function showText() {
     for (const n of nodes) n.obj.traverse(o => { if (o.isMesh && o.material.emissive) o.material.emissiveIntensity = 0; });   // no part highlighted
     for (const li of document.getElementById("list").children) li.setAttribute("aria-selected", "false");
     const det = document.getElementById("detail");
-    det.innerHTML = `<h2>損傷の進行：土砂の堆積 → 止水ゴムの損傷 → 破断 → 漏水</h2>` + TEXT.map(t => `<p>${t}</p>`).join("") + `<p class="note" style="font-size:12px;color:var(--muted)">${NOTE}</p>`;
+    det.innerHTML = `<h2>損傷の進行：止水ゴムの破断・漏水からミドルビームのひび割れまで</h2>` + TEXT.map(t => `<p>${t}</p>`).join("") + `<p class="note" style="font-size:12px;color:var(--muted)">${NOTE}</p>`;
   }
   function exit() {
     if (!D.on) return;
-    D.on = false; lens(false); G.visible = false; bar.hidden = true; if (hintEl) hintEl.hidden = false; dmgBtn.setAttribute("aria-pressed", "false");
+    D.on = false; LIFT = 0; setClip(false); ghostWS(false); lens(false); G.visible = false; bar.hidden = true; if (hintEl) hintEl.hidden = false; dmgBtn.setAttribute("aria-pressed", "false");
     gap = 40; gapIn.value = 40; gapOut.textContent = "40 mm"; applyExplode(); if (ws) ws.g.computeVertexNormals(); dirty = true;
     select(selected == null ? 10 : selected);   // the part panel back in place of the stage texts
   }
   const origSetMode = window.setMode;
   window.setMode = function (m) { exit(); return origSetMode.apply(this, arguments); };
-  // applyExplode redraws the waterstop from its rest shape: keep the damage on it while the mode is on
-  const origApply = window.applyExplode;
   dmgBtn.addEventListener("click", () => D.on ? (exit(), origSetMode("")) : enter());
   // this page opens straight into the damage mode once the model is in
   const auto = setInterval(() => { if (document.getElementById("loading").hidden && nodes.length) { clearInterval(auto); enter(); } }, 200);
   window.__dmg = D;   // for screenshots: __dmg.T = seconds, __dmg.playing = false
-  void origApply;
 })();
 </script>
 
