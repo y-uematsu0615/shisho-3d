@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja">
-<head><meta name="robots" content="noindex, nofollow, noarchive">
+<head>
+<meta name="robots" content="noindex, nofollow, noarchive">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta charset="utf-8">
 <title>BPB-400M 損傷の進行（テスト版）</title>
@@ -5861,7 +5862,7 @@ requestAnimationFrame(tick);
     { label: "⑤ 錆の流出", dur: 10, cap: "⑤（ここからは支承交換をせず放置した場合の想定）入り続ける水が錆を流し出し、濡れた側は削れた分が空洞になって広がる。反対側は錆が詰まったまま" },
     { label: "⑥ 縁の欠損・はみ出し", dur: 9, cap: "⑥ 中間プレートの縁（滑り板を囲む部分）と下沓のふちが、濡れた側から錆で欠ける。押さえを失った滑り板が荷重でその側へはみ出す" },
     { label: "⑦ 滑り板の抜け落ち", dur: 11, cap: "⑦ 桁の伸び縮みで上沓が前後に動くたびに滑り板が引きずり出され、抜け落ちる。上沓は中間プレートに直接乗る（鋼どうしの接触）" },
-    { label: "⑧ 中間プレートのずれ", dur: 13, cap: "⑧ 滑り板が無くなり上沓と中間プレートが鋼どうしで擦れるので、上沓の往復に中間プレートが引きずられ、空洞の広がった濡れた側へずれる。往復のたびに小さく傾いては戻る（がたつき）。反対側は錆が割れてすき間が開き、ゴムプレートと圧縮リングがはみ出し、曲げられたゴムに亀裂が入る" },
+    { label: "⑧ 中間プレートのずれ", dur: 13, cap: "⑧ 滑り板が無くなり上沓と中間プレートが鋼どうしで擦れるので、上沓の往復に中間プレートが引きずられ、空洞の広がった濡れた側へずれる。往復のたびに小さく傾いては戻る（がたつき）。反対側は錆が割れてすき間が開き、ゴムプレートと圧縮リングがはみ出す。ゴムプレートは中間プレートに押しつぶされ、濡れた側では空洞へ膨らみ出す" },
   ];
   const T0 = []; { let t = 0; for (const s of STAGES) { T0.push(t); t += s.dur; } }
   const clamp = v => Math.min(1, Math.max(0, v)), sm = v => { v = clamp(v); return v * v * (3 - 2 * v); };
@@ -5877,8 +5878,8 @@ requestAnimationFrame(tick);
       "⑤ 錆は水に溶けたり崩れたりして流れ出る（同じ資料の点検の着目点にも「可動部からの錆汁」がある）。水が通り抜ける濡れた側では、できた錆が次々に流し出されるので、下沓の内壁と中間プレートの下部が削れた分だけ空洞になって広がる。水がたまるだけの反対側では錆が詰まったままで、固着は続く。",
       "⑥ 滑り板（PTFE）を囲む中間プレートの縁（高さ2.8mm）が錆で欠けると、滑り板を横から押さえるものがなくなる。PTFEは圧縮されると横へ流れる材料なので、荷重（面圧約26N/mm²）で欠けた側へはみ出し、薄くなる。",
       "⑦ 桁の温度伸縮で上沓が橋軸方向に動くたびに、押さえのない滑り板が引きずり出され、最後は抜け落ちる。上沓はPTFEが出ていた1.2mm分下がり、中間プレートに直接乗る。",
-      "⑧ 滑り板が無くなると上沓は中間プレートに鋼どうしで擦れ、摩擦はPTFEのときよりずっと大きくなる。上沓が往復するたびに中間プレートが引きずられ、空洞が広がった濡れた側へずれる。反対側では引っ張られた錆が割れてすき間が開き、ゴムプレートと圧縮リングがそこからはみ出す。ゴムが片側からはみ出し縁も欠けた中間プレートは平らに座れず、往復のたびに上沓ごと少し傾いては戻る（がたつき。荷重は乗ったままで、浮き上がりはしない）。すき間に押し上げられて強く曲げられたゴムは、上面から裂ける。"],
-    note: "①〜④の段階と順序は、土木研究所の研究（BP・A支承とゴム支承を対象にした可動部の損傷段階、仮説として提示）をBP・Bに当てはめたもの。水の入り方（桁端側から上沓の下面を伝う）、錆の広がり方と速さは推定。錆と水の厚さは見やすく誇張。⑤〜⑧は講師の想定による段階で、文献の裏付けはまだない。同じ資料では④の固着の措置は「支承交換」で、⑤〜⑧は交換せずに放置した場合を想定した姿。錆汁が出ること自体は同じ資料の点検項目にあるが、それで空洞がどこまで広がるか、濡れた側と反対側でこう分かれるかは推定（錆は元の鋼より大きく膨らむので、流れ出なければすき間は錆で詰まったまま）。下沓の壁（厚さ約30mm）が22mm削れるのは、非常に長く放置した状態に当たる。はみ出し量、中間プレートの縁と下沓のふちの欠け方、抜け出す向きと速さは推定。⑦⑧の上沓の動きは±6mmに縮めて表示（実際は最大±55mm）。⑧のがたつきの傾き（1.5°）とゴムの亀裂の位置・深さは推定で、傾きは誇張。時間の長さは実際の年数とは関係ない。同じ資料が挙げる「すべり機能の喪失」は、BPBのすべり面（ステンレス板と滑り板）に錆がどう効くかが資料にないため表示していない。" });
+      "⑧ 滑り板が無くなると上沓は中間プレートに鋼どうしで擦れ、摩擦はPTFEのときよりずっと大きくなる。上沓が往復するたびに中間プレートが引きずられ、空洞が広がった濡れた側へずれる。反対側では引っ張られた錆が割れてすき間が開き、ゴムプレートと圧縮リングがそこからはみ出す。ゴムが片側からはみ出し縁も欠けた中間プレートは平らに座れず、往復のたびに上沓ごと少し傾いては戻る（がたつき。荷重は乗ったままで、浮き上がりはしない）。ゴムプレートは傾いて往復する中間プレートに押しつぶされ、下沓の壁が削れて押さえの無くなった濡れた側では空洞へ膨らみ出す。"],
+    note: "①〜④の段階と順序は、土木研究所の研究（BP・A支承とゴム支承を対象にした可動部の損傷段階、仮説として提示）をBP・Bに当てはめたもの。水の入り方（桁端側から上沓の下面を伝う）、錆の広がり方と速さは推定。錆と水の厚さは見やすく誇張。⑤〜⑧は講師の想定による段階で、文献の裏付けはまだない。同じ資料では④の固着の措置は「支承交換」で、⑤〜⑧は交換せずに放置した場合を想定した姿。錆汁が出ること自体は同じ資料の点検項目にあるが、それで空洞がどこまで広がるか、濡れた側と反対側でこう分かれるかは推定（錆は元の鋼より大きく膨らむので、流れ出なければすき間は錆で詰まったまま）。下沓の壁（厚さ約30mm）が22mm削れるのは、非常に長く放置した状態に当たる。はみ出し量、中間プレートの縁と下沓のふちの欠け方、抜け出す向きと速さは推定。⑦⑧の上沓の動きは±6mmに縮めて表示（実際は最大±55mm）。⑧のがたつきの傾き（1.5°）とゴムのつぶれ方・膨らみ量は推定で、傾きは誇張。時間の長さは実際の年数とは関係ない。同じ資料が挙げる「すべり機能の喪失」は、BPBのすべり面（ステンレス板と滑り板）に錆がどう効くかが資料にないため表示していない。" });
   { const o = document.createElement("option"); o.value = "dmg"; o.textContent = "損傷の進行（腐食→固着）"; behSel.appendChild(o); }
 
   // ---- UI: stage chips + one-line caption at the top of the stage
@@ -5960,15 +5961,24 @@ requestAnimationFrame(tick);
     if (!sealMesh) findSeal();
     if (!sealMesh || Math.abs(g - sealG) < 0.05 * DEG) return; sealG = g;
     const pos = sealMesh.geometry.attributes.position;
+    const R0 = 0.082;   // cord centre-line radius
+    // YORU 2026-12-16 「ちぎれて外へ広がっていく」: the cord is cut at the entry side and the two ends spring back and
+    // flare outward over the rim, instead of the broken piece vanishing. Vertices within W of the cut are moved round
+    // to [g, W] (the cord shortens as a stretched ring does when cut) and pushed out, most at the ends. The last one
+    // segment at each end closes onto the cord's centre line (an open tube end would show a ghost disc in the section).
+    const W = 80 * DEG, EPS = 3.2 * DEG, OUT = 0.008 * Math.min(1, g / (35 * DEG));
     for (let i = 0; i < pos.count; i++) {
       const x = seal0[3 * i], y = seal0[3 * i + 1], z = seal0[3 * i + 2];
       const phi = Math.atan2(-z, x); let d = phi - PHI_C; d = Math.atan2(Math.sin(d), Math.cos(d));
-      // inside the break: pull the vertex onto the cord's centre line at the nearer end, so each end closes like a cone
-      // (an open tube end would let the section caps show a ghost disc)
-      if (g > 0 && Math.abs(d) < g) { const p2 = PHI_C + Math.sign(d || 1) * g; pos.setXYZ(i, 0.082 * Math.cos(p2), 0, -0.082 * Math.sin(p2)); }
-      else pos.setXYZ(i, x, y, z);
+      const u = Math.abs(d);
+      if (g <= 0 || u >= W) { pos.setXYZ(i, x, y, z); continue; }
+      const sg = Math.sign(d || 1), f = Math.max(0, (u - EPS) / (W - EPS));
+      const p2 = PHI_C + sg * (g + f * (W - g)), R2 = R0 + OUT * (1 - f) * (1 - f);
+      if (u < EPS) { pos.setXYZ(i, R2 * Math.cos(p2), 0, -R2 * Math.sin(p2)); continue; }
+      const ox = x - R0 * Math.cos(phi), oz = z + R0 * Math.sin(phi), a = p2 - phi, c = Math.cos(a), s = Math.sin(a);
+      pos.setXYZ(i, R2 * Math.cos(p2) + ox * c + oz * s, y, -R2 * Math.sin(p2) - ox * s + oz * c);
     }
-    pos.needsUpdate = true; sealMesh.geometry.computeVertexNormals();
+    pos.needsUpdate = true; sealMesh.geometry.computeVertexNormals(); sealMesh.geometry.computeBoundingSphere();
   }
   // rotation the girder asks for in stage ④: a couple of arrows over the upper shoe, pulsing
   const arrows = [arrowMesh(P(-150, 122, 2), P(-150, 168, 2), new THREE.Color("#d1342f")), arrowMesh(P(150, 168, 2), P(150, 122, 2), new THREE.Color("#d1342f"))];
@@ -6016,10 +6026,19 @@ requestAnimationFrame(tick);
   // ⑦ rubber and compression ring squeezed up into the gap that opens on the side the plate moved away from
   const RING_SIDE = -1;   // -1 = opposite the wet side (recommended), +1 = same side as the plate (slide 2)
   const sideW = (w, half) => angW(w.x, RING_SIDE < 0 ? -w.z : w.z, half);   // weight round the side the ring leaves by
-  const rubberOut = v => morph(5, v, w => {
-    const r = Math.hypot(w.x, w.z), k = v * sideW(w, 35);
-    if (k <= 0 || w.y < 0.003 || r < 0.062) return;   // top face (lathe rings every 4 mm), from just inside the plate's new edge
-    w.y += 0.009 * k * sm((r - 0.062) / 0.012); const r2 = r + 0.0015 * k * sm((r - 0.07) / 0.008); w.x *= r2 / r; w.z *= r2 / r;
+  // ⑧ (YORU 2026-12-16 「亀裂は無しにして押しつぶされてダメージが入る程度に」): on the wet side the rocking plate presses the
+  // rubber, which has lost the pot wall there, so its edge is squashed and bulges out into the void (up to 6 mm, estimate)
+  const rubberOut = (v, c = 0) => morph(5, v + 3 * c, w => {
+    const r = Math.hypot(w.x, w.z), k = v * sideW(w, 35), kc = c * angW(w.x, w.z, 55), z = w.y * 1000 + 24.5;
+    let r2 = r;
+    if (kc > 0 && r > 0.075) {
+      r2 += 0.006 * kc * Math.max(0, 1 - ((z - 23.5) / 5.5) ** 2);
+      if (z > 27.9) w.y -= 0.0008 * kc;
+    }
+    if (k > 0 && w.y >= 0.003 && r >= 0.062) {   // top face (lathe rings every 4 mm), from just inside the plate's new edge
+      w.y += 0.009 * k * sm((r - 0.062) / 0.012); r2 += 0.0015 * k * sm((r - 0.07) / 0.008);
+    }
+    if (r > 0) { w.x *= r2 / r; w.z *= r2 / r; }
   });
   // YORU 2026-12-16 「圧縮リングはもっとせり出すように」: up through the opened gap past the pot rim (z47), then out over it
   const RING_UP = 24, RING_OUT = 10;
@@ -6032,19 +6051,6 @@ requestAnimationFrame(tick);
   const rwMat = new THREE.MeshBasicMaterial({ color: 0x6a2808, transparent: true, opacity: 0.75, depthWrite: false });
   const S5 = { floor: sticker(rustMat), 1: sticker(rwMat), [-1]: sticker(rustMat) };
   S[1].void = sticker(rwMat);
-  const crack = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ color: 0x050505, side: THREE.DoubleSide, depthWrite: false }));
-  crack.renderOrder = 10; G.add(crack);
-  function crackTo(pts, f) {   // a tapering zigzag in the cut, drawn down to fraction f of its length
-    crack.visible = f > 0.02; if (!crack.visible) return;
-    const n = 1 + (pts.length - 1) * f, v = [];
-    for (let i = 1; i < Math.ceil(n); i++) {
-      const k = Math.min(1, n - i), a = pts[i - 1], b = [a[0] + (pts[i][0] - a[0]) * k, a[1] + (pts[i][1] - a[1]) * k];
-      const wa = 0.55 * (1 - (i - 1) / (pts.length - 1)), wb = 0.55 * (1 - (i - 1 + k) / (pts.length - 1)) + 0.05;
-      const A = P(a[0] - wa, a[1], 0.6), B = P(a[0] + wa, a[1], 0.6), C = P(b[0] + wb, b[1], 0.6), E = P(b[0] - wb, b[1], 0.6);
-      v.push(A.x, A.y, A.z, B.x, B.y, B.z, C.x, C.y, C.z, A.x, A.y, A.z, C.x, C.y, C.z, E.x, E.y, E.z);
-    }
-    crack.geometry.dispose(); crack.geometry = new THREE.BufferGeometry(); crack.geometry.setAttribute("position", new THREE.Float32BufferAttribute(v, 3));
-  }
   // ---- pointers (YORU 2026-12-16): orange arrows showing where to look for what the caption says. No text on the model.
   // Unit arrow along +y with its tip at the origin; scaled with the camera distance so it reads the same in close and wide views.
   const PTR = [];
@@ -6060,13 +6066,34 @@ requestAnimationFrame(tick);
   function pointers(list, T) {
     const dist = camera.position.distanceTo(controls.target), L = 0.12 * dist;
     PTR.forEach((g, i) => {
-      const t = list[i]; g.visible = !!t && cutIdx === 1; if (!g.visible) return;
+      const t = list[i]; g.visible = !!t; if (!g.visible) return;
       const dir = new THREE.Vector3(0, t[3], -t[2]).normalize(), bob = 0.15 * L * (0.5 + 0.5 * Math.sin(T * 5));
-      g.position.copy(P(t[0], t[1], 3)).addScaledVector(dir, bob); g.quaternion.setFromUnitVectors(UPV, dir); g.scale.setScalar(L);
+      g.position.copy(P(t[0], t[1], t[4] === undefined ? 3 : t[4])).addScaledVector(dir, bob); g.quaternion.setFromUnitVectors(UPV, dir); g.scale.setScalar(L);
     });
   }
   const qR = new THREE.Quaternion(), XAX = new THREE.Vector3(1, 0, 0);
 
+  // ① (YORU 2026-12-16): the upper shoe goes see-through so the torn seal ring can be seen from above
+  const UP_RE = /^(2_|9_|10_)/; let upNodes = null;
+  // the upper shoe fades in place during ①; the template swaps materials (light mode, selection), so work on the current one each frame
+  function upperGhost(a) {
+    if (!upNodes) upNodes = nodes.filter(n => UP_RE.test(n.obj.name));
+    for (const n of upNodes) n.obj.traverse(o => {
+      if (!o.isMesh || o.userData.cap) return;
+      const g = o.material.userData.isGhost;
+      if (a <= 0.01) {
+        if (g) { const s = o.userData.gSrc; if (!ghost) { s.transparent = false; s.opacity = 1; s.depthWrite = true; s.needsUpdate = true; } o.material = s; }
+        return;
+      }
+      if (!g) {
+        o.userData.gSrc = o.material;
+        const m = o.material.clone(); m.userData = { isGhost: true }; m.clippingPlanes = CLIP; m.transparent = true; m.depthWrite = false;
+        o.material = m;
+      }
+      const m = o.material; if (!m.transparent || m.depthWrite) { m.transparent = true; m.depthWrite = false; m.needsUpdate = true; }   // select() resets these
+      m.opacity = 1 - 0.82 * a;
+    });
+  }
   // ---- state and per-frame update
   const D = { T: 0, playing: true, last: null, stage: -1, cam: -1 };
   function apply(T, now) {
@@ -6108,7 +6135,7 @@ requestAnimationFrame(tick);
     rustMat.color.copy(new THREE.Color(1, 1, 1)).lerp(RED, 0.7 * beat);
     // camera: wide for 健全/①, close on the gap for ② and the start of ③, then back to the whole section a little before
     // the rust reaches the far side (YORU 2026-12-10: the far side can't be seen from the close view), and for ④
-    const ck = st < 2 ? 0 : (st === 2 || (st === 3 && p3 < 0.4)) ? 1 : st === 5 ? 2 : st === 6 ? 3 : st === 7 ? 4 : st === 8 && pr(8) > 0.55 ? 5 : 2;   // ⑦ uses the whole section (2): both sides of the pot
+    const ck = st === 1 ? 7 : st < 2 ? 0 : (st === 2 || (st === 3 && p3 < 0.4)) ? 1 : st === 5 ? 2 : st === 6 ? 3 : st === 7 ? 4 : st === 8 && pr(8) > 0.62 ? 5 : st === 8 && pr(8) > 0.38 ? 8 : 2;   // ⑦ uses the whole section (2): both sides of the pot
     // ⑤ (YORU 2026-12-10): the rim of the intermediate plate round the PTFE corrodes away on the wet side, then the
     // PTFE, no longer held at its edge, creeps out that way under the load (cold flow) and thins
     const p5 = pr(6), bthin = sm((pw - 0.15) / 0.7);
@@ -6119,11 +6146,8 @@ requestAnimationFrame(tick);
     const swing7 = st === 8 && p7 > 0.3 && p7 < 0.85 ? 6 * Math.sin((tt7 - 0.3 * STAGES[8].dur) / 2 * 2 * Math.PI) : 0;
     const shift = st >= 8 ? 18 * sm((p7 - 0.3) / 0.5) + 0.3 * swing7 : 0;
     const gapOpen = sm((p7 - 0.45) / 0.45);
-    rubberOut(gapOpen); const ringK = sm((p7 - 0.45) / 0.5); ringOut(ringK);
-    // ⑧ end: the rubber bent hardest where it rises into the opened gap cracks from its top face (slide 3)
-    const cr = st === 8 ? sm((p7 - 0.72) / 0.22) : 0, ctop = 30 + 9 * gapOpen * 0.376;
-    crackTo([[-67.2, ctop + 0.3], [-66.3, ctop - 1.6], [-67.9, ctop - 3.4], [-66.8, ctop - 5.2], [-67.6, ctop - 7]], cr);
-    if (cutIdx !== 1) crack.visible = false;
+    const crush = st >= 8 ? sm((p7 - 0.3) / 0.25) : 0;
+    rubberOut(gapOpen, crush); const ringK = sm((p7 - 0.45) / 0.5); ringOut(ringK);
     // rust filling the wedge left where the plate's lower part has thinned (both sides; far side later and less)
     for (const s of [1, -1]) {
       const kb = s === 1 ? bthin : 0.6 * sm((p5 - 0.3) / 0.6), sh = s === 1 ? shift : 0;
@@ -6158,7 +6182,7 @@ requestAnimationFrame(tick);
     if (ck !== D.cam) { D.cam = ck; frame(ck); }
     // where to look, stage by stage: [y, z, from dy, from dz]
     const ptrs = [];
-    if (st === 1) ptrs.push([82, 52.3, 1, 1]);
+    if (st === 1) { const ge = PHI_C + 35 * DEG * sm(p1 * 1.3) + 0.06, re = 82 + 8 * Math.min(1, sm(p1 * 1.3)); for (const sg of [1, -1]) { const a = PHI_C + sg * (ge - PHI_C); ptrs.push([re * Math.sin(a), 52.3 + 5, 0.15, 1, re * Math.cos(a)]); } }
     else if (st === 2) ptrs.push([80, 46.5, 1, 1]);
     else if (st === 3) { ptrs.push([80, 40, 1, 0.5]); if (p3 > 0.5) ptrs.push([-80, 40, -1, 0.5]); }
     else if (st === 4) ptrs.push([80, 38, 1, 0.5], [-80, 38, -1, 0.5]);
@@ -6166,8 +6190,9 @@ requestAnimationFrame(tick);
     else if (st === 6) { ptrs.push([74, 56.5, 0.5, 1]); if (p5 > 0.3) ptrs.push([80.5, 44, 1, 0.4]); }
     else if (st === 7) { if (fall < 0.9) ptrs.push([Math.min(83 + out, 230), 56 - 22 * fall, 0.4, 1]); }
     else if (st === 8) {
-      if (p7 < 0.62) ptrs.push([79.5 + shift, 40, 1, 0.4]);
-      else { ptrs.push([-(78 + RING_OUT * sm((ringK - 0.5) / 0.5)), 30 + RING_UP * sm(ringK / 0.6), -1, 1]); if (cr > 0.2) ptrs.push([-67, ctop - 3, -0.4, -1]); }
+      if (p7 < 0.38) ptrs.push([79.5 + shift, 40, 1, 0.4]);
+      else if (p7 < 0.62) ptrs.push([79.7 + 6 * crush, 23.5, 1, -0.25]);   // the squashed rubber bulging into the void
+      else { ptrs.push([-(78 + RING_OUT * sm((ringK - 0.5) / 0.5)), 30 + RING_UP * sm(ringK / 0.6), -1, 1]); }
     }
     pointers(ptrs, T);
     // water, placed last so it follows the parts: upper shoe offset (uy, settle), wet-side gap centre gy, sunk pot edge dr1
@@ -6189,7 +6214,10 @@ requestAnimationFrame(tick);
       m.visible = on; if (!on) return;
       const [y, z, r] = along(path, u); m.position.copy(P(y, z, 0)); m.scale.setScalar(r / 1000 * (u > 0.93 ? (1 - u) / 0.07 : 1));
     });
+    const gh = st === 1 ? sm((T - T0[1]) / 0.8) : st === 2 ? 1 - sm((T - T0[2]) / 0.8) : 0;
+    upperGhost(gh);
     if (st !== D.stage) {
+      const want = st === 1 ? 0 : 1; if (cutIdx !== want) setCut(want, false);
       D.stage = st; capEl.textContent = STAGES[st].cap;
       chipBtns.forEach((b, i) => { b.setAttribute("aria-current", String(i === st)); b.classList.toggle("done", i < st); });
     }
@@ -6210,13 +6238,13 @@ requestAnimationFrame(tick);
   // 2 = the whole section: both sides of the pot (rust reaching the far side in ③), and the rotation arrows in ④
   // 3 = close on the edge of the PTFE for ⑤
   // 4 = the wet half and beyond, to watch the PTFE come out in ⑥
-  const CAMS = [{ y: 40, z: 50, r: 0.42 }, { y: 84, z: 44, r: 0.15 }, { y: 0, z: 72, r: 0.55 }, { y: 82, z: 52, r: 0.2 }, { y: 120, z: 55, r: 0.42 }, { y: -80, z: 44, r: 0.22 }, { y: 92, z: 24, r: 0.4 }];   // 6 = wet side down to the base, for the rust water in ⑤   // 5 = the far side, where rubber and ring come out in ⑦
+  const CAMS = [{ y: 40, z: 50, r: 0.42 }, { y: 84, z: 44, r: 0.15 }, { y: 0, z: 72, r: 0.55 }, { y: 82, z: 52, r: 0.2 }, { y: 120, z: 55, r: 0.42 }, { y: -80, z: 44, r: 0.22 }, { y: 92, z: 24, r: 0.4 }, { y: 30, z: 52, r: 0.62, off: [0.5, 0.75, -0.55] }, { y: 92, z: 30, r: 0.2 }];   // 8 = wet side at rubber height: the squashed rubber in ⑧   // 6 = wet side down to the base, for the rust water in ⑤   // 5 = the far side, where rubber and ring come out in ⑦
   function frame(k) {
-    const c = CAMS[k], tt = P(c.y, c.z), to = tt.clone().add(new THREE.Vector3(c.r, c.r * 0.06, 0));
+    const c = CAMS[k], tt = P(c.y, c.z), to = tt.clone().add(c.off ? new THREE.Vector3(...c.off).normalize().multiplyScalar(c.r) : new THREE.Vector3(c.r, c.r * 0.06, 0));
     camAnim = { p0: camera.position.clone(), t0: controls.target.clone(), p1: to, t1: tt, s: performance.now() };
   }
   function dmgExit() {
-    G.visible = false; bar.hidden = true; hintEl.hidden = false; sealGap(0); lipLoss(0); ptfeCreep(0); potRimLoss(0); rubberOut(0); ringOut(0);
+    G.visible = false; bar.hidden = true; hintEl.hidden = false; sealGap(0); upperGhost(0); lipLoss(0); ptfeCreep(0); potRimLoss(0); rubberOut(0); ringOut(0);
     for (const n of nodes) { n.obj.position.copy(n.base); if (n.q0) n.obj.quaternion.copy(n.q0); n.obj.visible = true; }
     for (const s of [1, -1]) for (const k in S[s]) S[s][k].visible = false;
   }
@@ -6233,7 +6261,7 @@ requestAnimationFrame(tick);
   // top face (YORU: 「圧縮しているだけのようにも見える」). Rebuild it as a lathe with rings every 4 mm, same profile.
   function latheRubber() {
     const m = meshOf(5); if (!m) return;
-    const pr = [[0, 19]]; for (let r = 4; r < 79.7; r += 4) pr.push([r, 19]); pr.push([79.7, 19], [79.7, 28], [76, 28], [76, 30]);
+    const pr = [[0, 19]]; for (let r = 4; r < 79.7; r += 4) pr.push([r, 19]); pr.push([79.7, 19], [79.7, 21.25], [79.7, 23.5], [79.7, 25.75], [79.7, 28], [76, 28], [76, 30]);
     for (let r = 72; r > 0; r -= 4) pr.push([r, 30]); pr.push([0, 30]);
     const g = new THREE.LatheGeometry(pr.map(([r, z]) => new THREE.Vector2(r / 1000, (z - 24.5) / 1000)), 128);
     g.computeVertexNormals();

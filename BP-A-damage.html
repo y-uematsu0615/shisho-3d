@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja">
-<head><meta name="robots" content="noindex, nofollow, noarchive">
+<head>
+<meta name="robots" content="noindex, nofollow, noarchive">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta charset="utf-8">
 <title>BP・A 損傷の進行（テスト版）</title>
@@ -5960,13 +5961,24 @@ requestAnimationFrame(tick);
     if (!sealMesh) { const sn = nodes.find(n => n.part === 5); if (!sn) return; sn.obj.traverse(o => { if (!sealMesh && o.isMesh && !o.userData.cap) sealMesh = o; }); if (!sealMesh) return; seal0 = sealMesh.geometry.attributes.position.array.slice(); }
     if (Math.abs(g - sealG) < 0.05 * DEG) return; sealG = g;
     const pos = sealMesh.geometry.attributes.position;
+    const R0 = 0.1055;   // cord centre-line radius
+    // YORU 2026-12-16 「ちぎれて外へ広がっていく」: the cord is cut at the entry side and the two ends spring back and
+    // flare outward over the rim, instead of the broken piece vanishing. Vertices within W of the cut are moved round
+    // to [g, W] (the cord shortens as a stretched ring does when cut) and pushed out, most at the ends. The last one
+    // segment at each end closes onto the cord's centre line (an open tube end would show a ghost disc in the section).
+    const W = 80 * DEG, EPS = 3.2 * DEG, OUT = 0.008 * Math.min(1, g / (35 * DEG));
     for (let i = 0; i < pos.count; i++) {
       const x = seal0[3 * i], y = seal0[3 * i + 1], z = seal0[3 * i + 2];
-      let d = Math.atan2(-z, x) - PHI_C; d = Math.atan2(Math.sin(d), Math.cos(d));
-      if (g > 0 && Math.abs(d) < g) { const p2 = PHI_C + Math.sign(d || 1) * g; pos.setXYZ(i, 0.1055 * Math.cos(p2), 0, -0.1055 * Math.sin(p2)); }
-      else pos.setXYZ(i, x, y, z);
+      const phi = Math.atan2(-z, x); let d = phi - PHI_C; d = Math.atan2(Math.sin(d), Math.cos(d));
+      const u = Math.abs(d);
+      if (g <= 0 || u >= W) { pos.setXYZ(i, x, y, z); continue; }
+      const sg = Math.sign(d || 1), f = Math.max(0, (u - EPS) / (W - EPS));
+      const p2 = PHI_C + sg * (g + f * (W - g)), R2 = R0 + OUT * (1 - f) * (1 - f);
+      if (u < EPS) { pos.setXYZ(i, R2 * Math.cos(p2), 0, -R2 * Math.sin(p2)); continue; }
+      const ox = x - R0 * Math.cos(phi), oz = z + R0 * Math.sin(phi), a = p2 - phi, c = Math.cos(a), s = Math.sin(a);
+      pos.setXYZ(i, R2 * Math.cos(p2) + ox * c + oz * s, y, -R2 * Math.sin(p2) - ox * s + oz * c);
     }
-    pos.needsUpdate = true; sealMesh.geometry.computeVertexNormals();
+    pos.needsUpdate = true; sealMesh.geometry.computeVertexNormals(); sealMesh.geometry.computeBoundingSphere();
   }
   // ④ what the girder asks for: rotation (a pair of arrows over the upper shoe) and the temperature movement along the bridge
   const red = new THREE.Color("#d1342f");
@@ -5989,12 +6001,33 @@ requestAnimationFrame(tick);
   function pointers(list, T) {
     const dist = camera.position.distanceTo(controls.target), L = 0.12 * dist;
     PTR.forEach((g, i) => {
-      const t = list[i]; g.visible = !!t && cutIdx === 1; if (!g.visible) return;
+      const t = list[i]; g.visible = !!t; if (!g.visible) return;
       const dir = new THREE.Vector3(0, t[3], -t[2]).normalize(), bob = 0.15 * L * (0.5 + 0.5 * Math.sin(T * 5));
-      g.position.copy(P(t[0], t[1], 3)).addScaledVector(dir, bob); g.quaternion.setFromUnitVectors(UPV, dir); g.scale.setScalar(L);
+      g.position.copy(P(t[0], t[1], t[4] === undefined ? 3 : t[4])).addScaledVector(dir, bob); g.quaternion.setFromUnitVectors(UPV, dir); g.scale.setScalar(L);
     });
   }
 
+  // ① (YORU 2026-12-16): the upper shoe goes see-through so the torn seal ring can be seen from above
+  const UP_RE = /^(01_|02_|03_)/; let upNodes = null;
+  // the upper shoe fades in place during ①; the template swaps materials (light mode, selection), so work on the current one each frame
+  function upperGhost(a) {
+    if (!upNodes) upNodes = nodes.filter(n => UP_RE.test(n.obj.name));
+    for (const n of upNodes) n.obj.traverse(o => {
+      if (!o.isMesh || o.userData.cap) return;
+      const g = o.material.userData.isGhost;
+      if (a <= 0.01) {
+        if (g) { const s = o.userData.gSrc; if (!ghost) { s.transparent = false; s.opacity = 1; s.depthWrite = true; s.needsUpdate = true; } o.material = s; }
+        return;
+      }
+      if (!g) {
+        o.userData.gSrc = o.material;
+        const m = o.material.clone(); m.userData = { isGhost: true }; m.clippingPlanes = CLIP; m.transparent = true; m.depthWrite = false;
+        o.material = m;
+      }
+      const m = o.material; if (!m.transparent || m.depthWrite) { m.transparent = true; m.depthWrite = false; m.needsUpdate = true; }   // select() resets these
+      m.opacity = 1 - 0.82 * a;
+    });
+  }
   // ---- per-frame update
   const D = { T: 0, playing: true, last: null, stage: -1, cam: -1 };
   function apply(T) {
@@ -6037,23 +6070,26 @@ requestAnimationFrame(tick);
       const [y, z, r] = along(u); m.position.copy(P(y, z, 0)); m.scale.setScalar(r / 1000 * (u > 0.93 ? (1 - u) / 0.07 : 1));
     });
     // camera: the entry half for 健全/①, close on the gap for ② and the start of ③, the whole section from there on
-    const ck = st < 2 ? 0 : (st === 2 || (st === 3 && p3 < 0.4)) ? 1 : 2;
+    const ck = st === 1 ? 3 : st < 2 ? 0 : (st === 2 || (st === 3 && p3 < 0.4)) ? 1 : 2;
     if (ck !== D.cam) { D.cam = ck; frame(ck); }
     // where to look, stage by stage: [y, z, from dy, from dz] (seal ring cord φ11 at R105.5 z89.5, gap R100-104 z75-84)
     const ptrs = [];
-    if (st === 1) ptrs.push([105.5, 90, 1, 1]);
+    if (st === 1) { const ge = PHI_C + 35 * DEG * sm(p1 * 1.3) + 0.06, re = 105.5 + 8 * Math.min(1, sm(p1 * 1.3)); for (const sg of [1, -1]) { const a = PHI_C + sg * (ge - PHI_C); ptrs.push([re * Math.sin(a), 89.5 + 5, 0.15, 1, re * Math.cos(a)]); } }
     else if (st === 2) ptrs.push([102, 82, 1, 0.7]);
     else if (st === 3) { ptrs.push([103, 80, 1, 0.5]); if (p3 > 0.45) ptrs.push([82, seatZ(82), 0.5, -1]); if (p3 > 0.65) ptrs.push([-103, 80, -1, 0.5]); }
     else if (st === 4) ptrs.push([102, 80, 1, 0.5], [-102, 80, -1, 0.5], [70, seatZ(70), 0.3, -1]);
     pointers(ptrs, T);
+    const gh = st === 1 ? sm((T - T0[1]) / 0.8) : st === 2 ? 1 - sm((T - T0[2]) / 0.8) : 0;
+    upperGhost(gh);
     if (st !== D.stage) {
+      const want = st === 1 ? 0 : 1; if (cutIdx !== want) setCut(want, false);
       D.stage = st; capEl.textContent = STAGES[st].cap;
       chipBtns.forEach((b, i) => { b.setAttribute("aria-current", String(i === st)); b.classList.toggle("done", i < st); });
     }
   }
-  const CAMS = [{ y: 70, z: 88, r: 0.5 }, { y: 100, z: 84, r: 0.16 }, { y: 0, z: 84, r: 0.6 }];
+  const CAMS = [{ y: 70, z: 88, r: 0.5 }, { y: 100, z: 84, r: 0.16 }, { y: 0, z: 84, r: 0.6 }, { y: 40, z: 88, r: 0.75, off: [0.5, 0.75, -0.55] }];
   function frame(k) {
-    const c = CAMS[k], tt = P(c.y, c.z), to = tt.clone().add(new THREE.Vector3(c.r, c.r * 0.06, 0));
+    const c = CAMS[k], tt = P(c.y, c.z), to = tt.clone().add(c.off ? new THREE.Vector3(...c.off).normalize().multiplyScalar(c.r) : new THREE.Vector3(c.r, c.r * 0.06, 0));
     camAnim = { p0: camera.position.clone(), t0: controls.target.clone(), p1: to, t1: tt, s: performance.now() };
   }
   function dmgFrame(now) {
@@ -6065,7 +6101,7 @@ requestAnimationFrame(tick);
     D.T = 0; D.playing = true; D.last = null; D.stage = -1; D.cam = -1; pauseBtn.textContent = "一時停止";
     G.visible = true; bar.hidden = false; if (hintEl) hintEl.hidden = true;
   }
-  function dmgExit() { G.visible = false; bar.hidden = true; if (hintEl) hintEl.hidden = false; sealGap(0); }
+  function dmgExit() { G.visible = false; bar.hidden = true; if (hintEl) hintEl.hidden = false; sealGap(0); upperGhost(0); }
   const origFrame = window.behFrame, origSet = window.setBehaviour;
   window.behFrame = function (now) { return beh && beh.key === "dmg" ? dmgFrame(now) : origFrame.apply(this, arguments); };
   window.setBehaviour = function (key) {
