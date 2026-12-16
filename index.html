@@ -106,7 +106,7 @@ h2 small { font-size: 12px; font-weight: 400; color: var(--muted); }
       </div>
     </a>
   </main>
-  <h2>損傷の進行 <small>テスト版。段階は土木研究所の研究（BP・A支承・ゴム支承が対象、仮説）による。BP・Bはそれを当てはめたもので、⑤〜⑦は支承交換をせず放置した場合の講師の想定。水の入り方・錆の場所・量と速さは推定</small></h2>
+  <h2>損傷の進行 <small>テスト版。段階は土木研究所の研究（BP・A支承・ゴム支承が対象、仮説）による。BP・Bはそれを当てはめたもので、⑤〜⑦は支承交換をせず放置した場合の講師の想定。水の入り方・錆の場所・量と速さは推定。伸縮装置は止水ゴムの損傷から漏水まで（損傷の種類は寒地土研・国交省の資料、順序は推定）</small></h2>
   <main class="grid">
     <a class="card" href="BPB-400M-damage.html" data-f="BPB-400M-damage.html">
       <img src="thumbs/BPB-400M-damage.jpg" alt="" loading="lazy" width="480" height="358">
@@ -124,6 +124,15 @@ h2 small { font-size: 12px; font-weight: 400; color: var(--muted); }
         <div class="code">BP・A<span class="tag mov">可動</span> <span class="tag est">推定</span></div>
         <div class="spec">シールリングの損傷 → 水の浸入 → 腐食による可動量低下 → 可動部の固着</div>
         <div class="beh">橋軸方向の断面で段階ごとに再生</div>
+      </div>
+    </a>
+    <a class="card" href="mageba-damage.html" data-f="mageba-damage.html">
+      <img src="thumbs/mageba-damage.jpg" alt="" loading="lazy" width="480" height="358">
+      <div class="body">
+        <div class="kind">モジュラー型伸縮装置 損傷の進行</div>
+        <div class="code">マゲバ マルチタイプ<span class="tag est">推定</span></div>
+        <div class="spec">土砂の堆積 → 止水ゴムの損傷 → 止水ゴムの破断 → 漏水</div>
+        <div class="beh">端面から断面のように段階ごとに再生</div>
       </div>
     </a>
   </main>
@@ -298,7 +307,7 @@ h2 small { font-size: 12px; font-weight: 400; color: var(--muted); }
   <div class="how"><b>使い方：</b>この URL を送れば、Claude もログインも不要で開けます。横向きにすると模型が大きく表示されます。モデルを直したときは同じ URL のまま更新され、保存済みのものも次にネットにつないだとき自動で新しくなります。</div>
 </div>
 <script>
-const MODELS = ["BPB-400M.html", "BPB-5000-2dir.html", "BPB-400M-damage.html", "BP-A-damage.html", "BPB-400F.html", "RB-500F.html", "RB-430M.html", "mageba.html", "maurer-joint.html", "maurer-swivel.html", "S01.html", "S04.html", "S05.html", "S06.html", "S07.html", "S08.html", "S09.html", "S10.html", "S11.html", "S12.html", "S13.html", "S14.html", "S16.html", "S17.html", "S18.html"];
+const MODELS = ["BPB-400M.html", "BPB-5000-2dir.html", "BPB-400M-damage.html", "BP-A-damage.html", "mageba-damage.html", "BPB-400F.html", "RB-500F.html", "RB-430M.html", "mageba.html", "maurer-joint.html", "maurer-swivel.html", "S01.html", "S04.html", "S05.html", "S06.html", "S07.html", "S08.html", "S09.html", "S10.html", "S11.html", "S12.html", "S13.html", "S14.html", "S16.html", "S17.html", "S18.html"];
 const btn = document.getElementById('saveAll'), st = document.getElementById('st');
 const ok = 'serviceWorker' in navigator && 'caches' in window && (location.protocol === 'https:' || location.hostname === 'localhost');
 async function cacheName() { const ks = await caches.keys(); return ks.filter(k => k.startsWith('shisho-')).pop() || null; }
