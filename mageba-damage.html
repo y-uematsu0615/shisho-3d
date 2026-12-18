@@ -6134,7 +6134,7 @@ requestAnimationFrame(tick);
   function skin(name, keep, uvOf, mat) {
     const n = nodeOf(name); if (!n) return null;
     n.obj.updateWorldMatrix(true, true);
-    const pos = [], uv = [], nrm = [], a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), e1 = new THREE.Vector3(), e2 = new THREE.Vector3();
+    const pos = [], uv = [], nrm = [], p0 = [], a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), e1 = new THREE.Vector3(), e2 = new THREE.Vector3();
     n.obj.traverse(m => {
       if (!m.isMesh) return;
       const P = m.geometry.attributes.position, I = m.geometry.index, cnt = I ? I.count : P.count, at = i => I ? I.getX(i) : i;
@@ -6144,13 +6144,13 @@ requestAnimationFrame(tick);
         const nd = [nn.x, -nn.z, nn.y], cd = [(a.x + b.x + c.x) / 3 * 1000, -(a.z + b.z + c.z) / 3 * 1000, (a.y + b.y + c.y) / 3 * 1000];
         if (!keep(nd, cd)) continue;
         for (const p of [a, b, c]) {
-          pos.push(p.x + nn.x * 0.0003, p.y + nn.y * 0.0003, p.z + nn.z * 0.0003); nrm.push(nn.x, nn.y, nn.z);
+          pos.push(p.x + nn.x * 0.0003, p.y + nn.y * 0.0003, p.z + nn.z * 0.0003); nrm.push(nn.x, nn.y, nn.z); p0.push(p.x * 1000, -p.z * 1000, p.y * 1000);
           uv.push(...uvOf([p.x * 1000, -p.z * 1000, p.y * 1000], nd));
         }
       }
     });
     const g = new THREE.BufferGeometry();
-    g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(nrm, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+    g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(nrm, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute("p0", new THREE.Float32BufferAttribute(p0, 3));
     const mesh = new THREE.Mesh(g, mat); mesh.matrixAutoUpdate = false; mesh.frustumCulled = false; G.add(mesh);
     return { mesh, body: n.body, inv: BODY[n.body].clone().invert() };
   }
@@ -6182,7 +6182,19 @@ requestAnimationFrame(tick);
       new THREE.MeshLambertMaterial({ map: waterTex, color: 0x6fb2ff, transparent: true, opacity: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }));
     const tri = (p, n) => { const ax = Math.abs(n[0]), ay = Math.abs(n[1]), az = Math.abs(n[2]);
       return ax >= ay && ax >= az ? [p[1] / 70, p[2] / 70] : ay >= az ? [p[0] / 70, p[2] / 70] : [p[0] / 70, p[1] / 70]; };
-    SK.frame = skin("10_Frame_S2_B1", () => true, tri, skinMat(frameTex));
+    // frame (YORU 2026-12-18): rust starts where the water drips onto it and spreads from there, faster downward. The water
+    // comes off the middle beam's lower flange edge (y -155) onto the frame's end-beam-side face just below it (y -152)
+    const fMat = skinMat(frameTex);
+    fMat.onBeforeCompile = sh => {
+      sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nattribute vec3 p0; varying vec3 vP0;")
+        .replace("#include <begin_vertex>", "#include <begin_vertex>\nvP0 = p0;");
+      sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vP0;\n" +
+        "float wetAt(vec3 p, float x0, float k) { vec3 d = vec3(p.x - x0, p.y + 152.0, p.z + 141.0); d.z *= d.z < 0.0 ? 0.4 : 2.5; return k * clamp(1.0 - length(d) / 150.0, 0.0, 1.0); }")
+        .replace("#include <map_fragment>", "#include <map_fragment>\n" +
+        "float wet = max(max(wetAt(vP0, " + FDRIP[0] + ".0, 1.0), wetAt(vP0, " + FDRIP[1] + ".0, 1.0)), wetAt(vP0, " + FDRIP[2] + ".0, 0.85));\n" +
+        "diffuseColor.a = 0.3 * diffuseColor.a + 0.7 * wet;");
+    };
+    SK.frame = skin("10_Frame_S2_B1", () => true, tri, fMat);
     SK.sb = skin("03_SupportBeam_S2", n => Math.abs(n[1]) < 0.5, (p, n) => [(p[1] - CUT_Y) / 160, (Math.abs(n[2]) > 0.5 ? p[0] : p[2]) / 60], skinMat(sbTex));
     // section of support beam S2 and its bottom slide plate where y = CUT_Y cuts them (the top plate is rebuilt below)
     const shp = new THREE.Shape(), I = [[704, -294], [796, -294], [796, -278], [757, -278], [757, -190], [796, -190], [796, -173], [704, -173], [704, -190], [743, -190], [743, -278], [704, -278]];
@@ -6281,7 +6293,8 @@ requestAnimationFrame(tick);
   // ---- drops: rain into the torn cell and, once torn, on down through it; from ⑤ off the hanging rubber onto support beam S2
   const drops = [], dropGeo = new THREE.SphereGeometry(0.004, 10, 8), dripGeo = new THREE.SphereGeometry(0.0013, 8, 6);
   for (let i = 0; i < 16; i++) { const m = new THREE.Mesh(dropGeo, waterMat); m.renderOrder = 3; G.add(m); drops.push({ m, x: 880 + ((i * 37) % 55), ph: (i * 0.618) % 1 }); }
-  const drips = [];
+  const drips = [], FDRIP = [700, 752, 845];   // where the water reaches the frame (x, mm): the frame's rust grows from these
+  const fdrips = FDRIP.flatMap((x, j) => [0, 1].map(k => { const m = new THREE.Mesh(dripGeo, waterMat); m.renderOrder = 3; G.add(m); return { m, x: x + (k ? 3 : -2), ph: (j * 0.37 + k * 0.5) % 1 }; }));
   for (let i = 0; i < 14; i++) { const m = new THREE.Mesh(dripGeo, waterMat); m.renderOrder = 3; G.add(m); drips.push({ m, x: i < 8 ? 716 + i * 9.5 : 600 + ((i * 53) % 330), ph: (i * 0.618) % 1 }); }
 
   // ---- pointers (as in the bearing pages): orange arrows, no text
@@ -6397,6 +6410,11 @@ requestAnimationFrame(tick);
       d.m.visible = late; if (!late) return;
       const u = (tN / 1.3 + d.ph) % 1, onPlate = d.x > 712 && d.x < 788, z0 = -108, z1 = onPlate ? -171 : -360, z = z0 + (z1 - z0) * u * u;
       d.m.position.copy(D3(d.x, YB - 4.5, z));
+    });
+    fdrips.forEach(d => {   // down the frame's face from below the flange edge to the frame's bottom
+      d.m.visible = late; if (!late) return;
+      const u = (tN / 1.8 + d.ph) % 1, z = -141 - 200 * u * u;
+      d.m.position.copy(D3(d.x, -153.4, z)).applyMatrix4(_m4.multiplyMatrices(BODY.B1, SK.frame.inv));
     });
     // camera
     const ck = st <= 1 ? 0 : st === 2 ? 1 : st === 3 ? 2 : st === 4 ? 3 : st === 7 && p7 > 0.5 ? 8 : st - 1;
