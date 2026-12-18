@@ -5919,8 +5919,8 @@ requestAnimationFrame(tick);
 @media (max-width: 760px) { .dmg-chips button { font-size: 11.5px; padding: 3px 7px; } .dmg-cap { font-size: 12px; } }
 </style>
 <script>
-// ---- 損傷の進行 (Mageba): 土砂の堆積 → 止水ゴムの損傷 → 止水ゴムの破断 → 漏水 → 腐食 → ステンレス板の腐食・割れ → がたつき
-// → ミドルビームのひび割れ. ①〜④ storyline chosen by YORU 2026-12-16; ⑤〜⑧ are YORU's (instructor's) scenario, no source
+// ---- 損傷の進行 (Mageba): 土砂の堆積 → 止水ゴムの損傷 → 止水ゴムの破断 → 漏水 → 腐食 → ステンレス板の膨れ・割れ → がたつき
+// → ミドルビームの亀裂. ①〜④ storyline chosen by YORU 2026-12-16; ⑤〜⑧ follow YORU (instructor: the course commonly seen), no written source
 // gives these stages. Grounds: 寒地土木研究所 (止水部の土砂堆積・詰り、脱落、土砂詰まりによる輪荷重の伝達、漏水44%),
 // 国土交通省 道路橋の予防保全 (支承の損傷の殆どが伸縮装置部からの漏水), the maker's manual (スプリング（フレーム）が劣化すると
 // ベアリングにがたつき). Cell 1 (end beam E1 - middle beam 1) tears at the end-beam anchor and hangs from middle beam 1, so the
@@ -5936,11 +5936,11 @@ requestAnimationFrame(tick);
     { label: "③ 止水ゴムの破断", dur: 9, cap: "③ 止水ゴムがエンドビーム側の取付け際から千切れ、端から奥へ広がる。ゴムはミドルビーム側にぶら下がり、たまっていた土砂が落ちる" },
     { label: "④ 漏水", dur: 8, cap: "④ 雨水が千切れた所から下へ落ち続ける" },
     { label: "⑤ 腐食", dur: 9, cap: "⑤ 漏れた水がミドルビームの側面を伝ってフレームとサポートビームへ流れ、鋼材が錆びていく" },
-    { label: "⑥ ステンレス板の腐食・割れ", dur: 9, cap: "⑥ ベアリングの下に水と錆が入り、サポートビーム上面のステンレス板が腐食して薄くなり、割れる" },
-    { label: "⑦ がたつき", dur: 10, cap: "⑦ ベアリングとステンレス板の間にすき間ができ、車が通るたびにミドルビームががたつく。下のスプリングにもクラックが入る" },
-    { label: "⑧ ミドルビームのひび割れ", dur: 10, cap: "⑧ がたつきの衝撃が繰り返し加わり、フレームが取り付くミドルビームの下フランジからひび割れが進む" },
+    { label: "⑥ ステンレス板の膨れ・割れ", dur: 10, cap: "⑥ ステンレス板とサポートビームの間に錆が出て膨れ上がり、ベアリングが通る所からステンレス板が割れる" },
+    { label: "⑦ がたつき", dur: 10, cap: "⑦ ベアリングとミドルビームの間にすき間ができ、車が通るたびにミドルビームとベアリングが叩き合う。下のスプリングにもクラックが入る" },
+    { label: "⑧ ミドルビームの亀裂", dur: 10, cap: "⑧ 叩き合いが繰り返され、ミドルビームに疲労による亀裂が入る" },
   ];
-  const NOTE = "①〜④の損傷の種類は寒地土木研究所の伸縮装置の調査（止水部の土砂堆積・詰り、脱落、土砂詰まりによる輪荷重の伝達、損傷の44%が漏水）と、国土交通省「道路橋の予防保全」（支承の損傷のほとんどが伸縮装置部からの漏水が原因）による。モジュラー型でこの順に進むと示した資料はなく、段階の順序、千切れるセル（エンドビームとミドルビーム1の間）と千切れ方は推定。⑤〜⑧は講師の想定による筋書きで、段階を示した資料はない。メーカーのマニュアルには「スプリング（フレーム）が劣化するとベアリングにがたつきが生じる」とある。モジュラー型でミドルビームに疲労き裂が生じた例は海外の研究（UTS, Ancich 2011）にあるが、溶接で支持バーを付ける型の例で、このモデルのフレーム取付け部にき裂が入るとした根拠はない。⑤以降はミドルビーム1の手前（y = −175 mm）で切って、エンドビーム側を取り除いて見せている。土砂の量、止水ゴムの変形、すき間・がたつき・き裂の幅は見やすく誇張。時間の長さは実際の年数とは関係ない。";
+  const NOTE = "①〜④の損傷の種類は寒地土木研究所の伸縮装置の調査（止水部の土砂堆積・詰り、脱落、土砂詰まりによる輪荷重の伝達、損傷の44%が漏水）と、国土交通省「道路橋の予防保全」（支承の損傷のほとんどが伸縮装置部からの漏水が原因）による。モジュラー型でこの順に進むと示した資料はなく、段階の順序、千切れるセル（エンドビームとミドルビーム1の間）と千切れ方は推定。⑤〜⑧は講師の説明（実際によく見られる過程）による。メーカーのマニュアルには「スプリング（フレーム）が劣化するとベアリングにがたつきが生じる」とある。亀裂の位置（ベアリングの真上の下フランジからウェブへ）と、錆の膨れの形・量は推定。⑤以降はミドルビーム1の手前（y = −175 mm）で切って、エンドビーム側を取り除いて見せている。土砂の量、止水ゴムの変形、錆の膨れ、すき間・がたつき・亀裂の幅は見やすく誇張。時間の長さは実際の年数とは関係ない。";
   const T0 = []; { let t = 0; for (const s of STAGES) { T0.push(t); t += s.dur; } }
   const TEND = T0[T0.length - 1] + STAGES[STAGES.length - 1].dur;
   const clamp = v => Math.min(1, Math.max(0, v)), sm = v => { v = clamp(v); return v * v * (3 - 2 * v); };
@@ -6197,9 +6197,11 @@ requestAnimationFrame(tick);
     PL.mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(PL.nx * PL.ny * 3), 3);
     PL.rest = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.002, 0.46), new THREE.MeshLambertMaterial({ color: 0xc3c7cb }));
     PL.rest.position.set(0.75, -0.172, -(-60 + 400) / 2 / 1000);
-    PL.g = new THREE.Group(); PL.g.add(PL.mesh, PL.rest); PL.g.matrixAutoUpdate = false; G.add(PL.g);
+    PL.rust = new THREE.InstancedMesh(PL.geo, new THREE.MeshLambertMaterial({ color: 0xffffff }), PL.nx * PL.ny);
+    PL.rust.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(PL.nx * PL.ny * 3), 3);
+    PL.g = new THREE.Group(); PL.g.add(PL.mesh, PL.rust, PL.rest); PL.g.matrixAutoUpdate = false; G.add(PL.g);
     PL.noise = noiseField(64, 77, [[5, 1], [13, 0.6], [29, 0.4]]);
-    // the gap under the bearing reads dark (no shadows in this viewer): a dark disc fills it down to the plate
+    // the gap over the bearing reads dark (no shadows in this viewer): a dark disc fills it down to the plate
     PL.shade = new THREE.Mesh(new THREE.CylinderGeometry(0.0377, 0.0377, 1, 40), new THREE.MeshBasicMaterial({ color: 0x17110c }));
     PL.shade.position.set(0.75, 0, 0.12); G.add(PL.shade);
     // cracks: frame spring (❻, -y face) along the bonds near its plates; middle beam from the lower flange by the frame end into the web
@@ -6210,36 +6212,46 @@ requestAnimationFrame(tick);
     SC.lines = [tube(jag(711, 789, -330.5, -161.4, 3), 0.32, 0x8f8a80), tube(jag(719, 781, -300, -161.4, 9), 0.28, 0x8f8a80), tube(jag(740, 772, -316.5, -161.4, 5), 0.26, 0x8f8a80)];
     SC.lines.forEach(m => SC.g.add(m));
     BC.g = new THREE.Group(); BC.g.matrixAutoUpdate = false; G.add(BC.g);
-    BC.pts = [[883.5, -155.7, -140.3], [885.2, -155.7, -135], [883.8, -155.7, -130], [885.8, -155.7, -125], [884.6, -155.7, -121.5], [885.5, -150, -121.6], [884.2, -143, -121.6],
-      [886.4, -136, -121.6], [885.3, -129.5, -121.6], [886.8, -128.7, -114], [884.9, -128.7, -105], [888.2, -128.7, -96], [886, -128.7, -86], [889.6, -128.7, -76], [887.4, -128.7, -66], [890.5, -128.7, -57]];
+    BC.pts = [[751.5,-155.7,-140.3], [753.2,-155.7,-135], [751.8,-155.7,-130], [753.8,-155.7,-125], [752.6,-155.7,-121.5], [753.5,-150,-121.6], [752.2,-143,-121.6], [754.4,-136,-121.6], [753.3,-129.5,-121.6], [754.8,-128.7,-114], [752.9,-128.7,-105], [756.2,-128.7,-96], [754,-128.7,-86], [757.6,-128.7,-76], [755.4,-128.7,-66], [758.5,-128.7,-57]];
     BC.mesh = tube(BC.pts, 0.75, 0x140c08); BC.g.add(BC.mesh); BC.n = BC.mesh.geometry.index.count;
   }
   const PL = { nx: 32, ny: 92, x0: 710, y0: CUT_Y + 0.1, dx: 2.5, dy: 1.25 };
   const SC = {}, BC = {};
   const _m4 = new THREE.Matrix4(), _c = new THREE.Color(), STAIN = new THREE.Color(0xc3c7cb), RUSTC = new THREE.Color(0x8b4a20), DARK = new THREE.Color(0x3e1f10), _s = new THREE.Vector3(), _qI = new THREE.Quaternion(), _v = new THREE.Vector3();
-  const crackY = x => -166 + 2.2 * Math.sin(x * 0.11) + 1.1 * Math.sin(x * 0.37 + 1);
-  function plateLoss(x, y, c) {   // thickness lost (mm of the 2 mm plate) at corrosion c (0..1)
+  // ⑥ (instructor's account): rust forms between the stainless plate and the support beam's top flange and swells, lifting
+  // the plate (most under and in front of the bearing, where the water got in); the plate then cracks where the bearing
+  // runs, and the broken plate gives way under the bearing
+  const RJ = 4.0;   // rust swelling at its peak, mm (shown larger)
+  const crackY = x => -160 + 1.6 * Math.sin(x * 0.11) + 0.9 * Math.sin(x * 0.37 + 1);   // across, at the bearing's front edge
+  const crackX = y => 751 + 1.8 * Math.sin(y * 0.19) + 0.8 * Math.sin(y * 0.53);        // along, in the bearing's track
+  const dome = (x, y) => Math.exp(-(((y + 150) / 45) ** 2)) * Math.sqrt(Math.max(0, 1 - ((x - 750) / 44) ** 2));
+  const underB = (x, y) => Math.hypot(x - 750, y + 120) < 38;
+  function nz(x, y) {
     const fy = (y + 400) / 4, fx = x / 7, iy = Math.floor(fy), ix = Math.floor(fx), ty = fy - iy, tx = fx - ix, N = (a, b) => PL.noise[(b % 64) * 64 + (a % 64)];
-    const n = (N(ix, iy) * (1 - tx) + N(ix + 1, iy) * tx) * (1 - ty) + (N(ix, iy + 1) * (1 - tx) + N(ix + 1, iy + 1) * tx) * ty - 0.5;
-    if (y < -158) return c * 2.1 * clamp(0.62 + 0.9 * n - 0.012 * (-158 - y) * 0.3);
-    if (y <= -82) return c * (1.35 * Math.exp(-(y + 158) / 32) + 0.45) * (0.9 + 0.4 * n);
-    return c * 0.3 * Math.exp(-(y + 82) / 15);
+    return (N(ix, iy) * (1 - tx) + N(ix + 1, iy) * tx) * (1 - ty) + (N(ix, iy + 1) * (1 - tx) + N(ix + 1, iy + 1) * tx) * ty - 0.5;
   }
-  function setPlate(c, stain, crack) {
+  const bearingLift = (sw, col) => RJ * sw * dome(750, -120) * (1 - col) - 0.8 * col;   // bearing seat (mm): up on the swelling, down when it breaks
+  function setPlate(sw, stain, crack, col) {
     let k = 0;
     for (let j = 0; j < PL.ny; j++) for (let i = 0; i < PL.nx; i++, k++) {
-      const x = PL.x0 + (i + 0.5) * PL.dx, y = PL.y0 + (j + 0.5) * PL.dy;
-      const loss = plateLoss(x, y, c), h = 2 - loss, gone = h < 0.25 || (crack > 0 && Math.abs(y - crackY(x)) < crack / 2);
+      const x = PL.x0 + (i + 0.5) * PL.dx, y = PL.y0 + (j + 0.5) * PL.dy, n = nz(x, y), ub = underB(x, y);
+      let r = RJ * sw * dome(x, y) * (0.85 + 0.35 * n); if (ub) r = r * (1 - col);
+      const h = 2 - (ub ? 0.8 * col : 0), base = -173 + r;
+      const gone = crack > 0 && (Math.abs(y - crackY(x)) < crack / 2 || (y < -150 && Math.abs(x - crackX(y)) < crack / 2.5));
       _s.set(gone ? 1e-6 : PL.dx / 1000, gone ? 1e-6 : h / 1000, PL.dy / 1000);
-      _v.set(x / 1000, (-173 + h / 2) / 1000, -y / 1000);
+      _v.set(x / 1000, (base + h / 2) / 1000, -y / 1000);
       PL.mesh.setMatrixAt(k, _m4.compose(_v, _qI, _s));
-      const st = clamp(loss / 1.1 + stain * Math.exp(-(((y + 166) / 14) ** 2)) * 0.6);
-      _c.copy(STAIN).lerp(RUSTC, st); if (y > -158 && y < -82) _c.lerp(DARK, clamp(loss / 0.9) * 0.85);   // under the bearing: dark wet rust, seen through the gap
+      _c.copy(STAIN).lerp(RUSTC, clamp(0.5 * stain * Math.exp(-(((y + 166) / 14) ** 2)) + 0.35 * sw * dome(x, y)));
       PL.mesh.setColorAt(k, _c);
+      const rb = -173 - 0.3 * r, rh = Math.max(r + 0.3 * r, 1e-6);   // the rust layer (it eats into the flange as it grows)
+      _s.set(r > 0.02 ? PL.dx / 1000 : 1e-6, rh / 1000, PL.dy / 1000); _v.set(x / 1000, (rb + rh / 2) / 1000, -y / 1000);
+      PL.rust.setMatrixAt(k, _m4.compose(_v, _qI, _s));
+      PL.rust.setColorAt(k, _c.copy(RUSTC).lerp(DARK, clamp(0.5 + n)));
     }
     PL.mesh.instanceMatrix.needsUpdate = true; PL.mesh.instanceColor.needsUpdate = true;
+    PL.rust.instanceMatrix.needsUpdate = true; PL.rust.instanceColor.needsUpdate = true;
   }
-  // middle beam 1 rocks on support beam S1 (x = -750) when its bearing on S2 has room: lift = uplift at S2 (mm)
+  // middle beam 1 rocks on support beam S1 (x = -750) when its bearing on S2 lifts it or leaves it room: lift = at S2 (mm)
   let LIFT = 0;
   const origSolve = window.solve;
   window.solve = function () {
@@ -6248,10 +6260,9 @@ requestAnimationFrame(tick);
     const a = LIFT / 1500, p = D3(-XS2, 0, -171), M = new THREE.Matrix4().makeTranslation(p.x, p.y, p.z).multiply(new THREE.Matrix4().makeRotationZ(a)).multiply(new THREE.Matrix4().makeTranslation(-p.x, -p.y, -p.z));
     BODY.B1.premultiply(M); BQ.B1.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), a));
   };
-  function bearingRigid() {   // frame bearing ❽ at S2 rides with the middle beam (normally it is drawn pressed onto the plate)
+  function bearingAt(bz) {   // frame bearing ❽ at S2 sits on the plate (moves with the swelling, not with the middle beam)
     const n = nodeOf("08_Bearing_Frame_S2_B1"); if (!n) return;
-    const M = BODY.B1;
-    for (const d of n.def.meshes) { const W = d.W, P = d.attr.array; for (let k = 0; k < W.length; k += 3) { _v.set(W[k], W[k + 1], W[k + 2]).applyMatrix4(M); P[k] = _v.x; P[k + 1] = _v.y; P[k + 2] = _v.z; } d.attr.needsUpdate = true; }
+    for (const d of n.def.meshes) { const W = d.W, P = d.attr.array; for (let k = 0; k < W.length; k += 3) { P[k] = W[k]; P[k + 1] = W[k + 1] + bz / 1000; P[k + 2] = W[k + 2]; } d.attr.needsUpdate = true; }
   }
 
   // ---- drops: rain into the torn cell and, once torn, on down through it; from ⑤ off the hanging rubber onto support beam S2
@@ -6307,15 +6318,16 @@ requestAnimationFrame(tick);
     gap = Math.round(40 - 22 * Math.max(0, cyc) + 12 * Math.max(0, -cyc));
     gapIn.value = gap; gapOut.textContent = gap + " mm";
     // ⑥ the plate corrodes; ⑦⑧ each wheel knocks the middle beam down onto it and it springs back up (shown larger)
-    const corr = st >= 6 ? sm(p6 / 0.75) : 0, crack = st >= 6 ? 2.6 * sm((p6 - 0.5) / 0.35) : 0;
-    const rattle = st >= 7 ? sm(p7 / 0.25) : 0, minLoss = 0.45 * corr;
-    LIFT = 0;
-    if (rattle > 0) {
+    const sw = st >= 6 ? sm(p6 / 0.55) : 0, crack = st >= 6 ? 3.2 * sm((p6 - 0.5) / 0.3) : 0, col = st >= 6 ? sm((p6 - 0.82) / 0.18) : 0;
+    const bz = bearingLift(sw, col), up = RJ * sw * dome(750, -120), still = up * (1 - 0.45 * col);   // bearing seat; middle beam left up
+    const rattle = st >= 7 ? sm(p7 / 0.25) : 0;
+    LIFT = st >= 6 ? still : 0;
+    if (rattle > 0) {   // each wheel knocks the middle beam down onto the bearing and it springs back: they hammer each other
       const u = ((T - T0[7]) % 1.6) / 1.6, d = u - 0.1;
-      LIFT = u < 0.1 ? -minLoss * sm(u / 0.1) : Math.max(-minLoss, -minLoss * Math.exp(-9 * d) + rattle * 3.6 * Math.exp(-2.6 * d) * Math.sin(2 * Math.PI * 1.7 * d));
+      LIFT = u < 0.1 ? still + (bz - still) * sm(u / 0.1) : Math.max(bz, still - (still - bz) * Math.exp(-9 * d) + rattle * 2.4 * Math.exp(-2.6 * d) * Math.sin(2 * Math.PI * 1.7 * d));
     }
     applyExplode();   // solves the linkage and redraws the waterstops from the model
-    if (st >= 6) bearingRigid();
+    if (st >= 6) bearingAt(bz);
     const level = -56.5 + 50 * sm(p1 / 0.9), squeeze = Math.max(0, cyc);
     const push = st === 2 ? 7 * squeeze * sm(p2 / 0.3) : st >= 3 ? 4 : 0;
     const front = 940 - 1900 * sm(p3 / 0.75), open = st >= 3 ? sm(p3 / 0.12) : 0;
@@ -6342,18 +6354,18 @@ requestAnimationFrame(tick);
       const rel = (s, M) => s.mesh.matrix.multiplyMatrices(M, s.inv);
       rel(SK.beam, BODY.B1); rel(SK.water, BODY.B1); rel(SK.frame, BODY.B1); rel(SK.sb, BODY.S1);
       SK.cut.matrix.copy(BODY.S1); PL.g.matrix.copy(BODY.S1);
-      const gb = sm(p5 / 0.75) * 0.8 + 0.2 * corr, gf = sm((p5 - 0.15) / 0.7) * 0.75 + 0.25 * corr, gs = sm((p5 - 0.3) / 0.7) * 0.75 + 0.25 * corr;
+      const gb = sm(p5 / 0.75) * 0.8 + 0.2 * sw, gf = sm((p5 - 0.15) / 0.7) * 0.75 + 0.25 * sw, gs = sm((p5 - 0.3) / 0.7) * 0.75 + 0.25 * sw;
       SK.beam.mesh.material.alphaTest = 1 - 0.97 * gb; SK.frame.mesh.material.alphaTest = 1 - 0.9 * gf; SK.sb.mesh.material.alphaTest = 1 - 0.9 * gs;
       SK.water.mesh.material.opacity = 0.75 * sm(p5 / 0.15); waterTex.offset.y = (performance.now() / 1000 * 0.9) % 1;
-      setPlate(corr, sm(p5 / 0.9), crack);
+      setPlate(sw, sm(p5 / 0.9), crack, col);
       // spring ❻ under support beam S2: squeezed when the middle beam (with its frame) comes up; crack grows in ⑦
       const k = (38 - LIFT) / 38, zt = -0.296;
       SC.g.matrix.makeTranslation(0, zt, 0).multiply(_m4.makeScale(1, k, 1)).multiply(new THREE.Matrix4().makeTranslation(0, -zt, 0));
       const sc = st >= 8 ? 1 : sm((p7 - 0.15) / 0.6);
       SC.lines.forEach((m, i) => m.geometry.setDrawRange(0, Math.floor(m.geometry.index.count * clamp(sc * 1.25 - i * 0.2) / 6) * 6));
       BC.g.matrix.copy(BODY.B1);
-      const bot = -171 + LIFT, hgt = bot - 0.05 - (-172.9);   // bearing bottom (mm) over the beam's top under the plate
-      PL.shade.visible = st >= 6 && hgt > 0.1; PL.shade.scale.y = Math.max(hgt, 0.01) / 1000; PL.shade.position.y = (-172.9 + hgt / 2) / 1000;
+      const top = -152 + bz + 0.05, hgt = (-152 + LIFT) - top;   // between the bearing's top and the frame on the middle beam
+      PL.shade.visible = st >= 6 && hgt > 0.1; PL.shade.scale.y = Math.max(hgt, 0.01) / 1000; PL.shade.position.y = (top + hgt / 2) / 1000;
       BC.mesh.geometry.setDrawRange(0, Math.floor(BC.n * sm(p8 / 0.85) / 6) * 6);
     }
     // drops: rain falls into the torn cell from ③; from ④ on through the tear and down past the support beams
@@ -6382,8 +6394,8 @@ requestAnimationFrame(tick);
     else if (st === 3) { ptrs.push([940, YA + 0.5, -30, 0.1, 0.25, 1]); if (p3 > 0.35) ptrs.push([0, 0, 0, 0, 0.2, 1, cellC(front, -28, YA + 1)]); }
     else if (st === 4) { ptrs.push([940, YA + 12, -66, 0.1, 0.5, -0.6]); ptrs.push([0, 0, 0, 0.1, 1, 0, cellC(930, -300, YA + 12).setY(-0.3)]); }
     else if (st === 5) { ptrs.push([905, -129, -95, 1, 0, 0.5]); ptrs.push([760, -165, -171, 0.4, 0, 1]); }
-    else if (st === 6) { ptrs.push([772, crackY(772), -171.5, 0.4, 0, 1]); }
-    else if (st === 7) { if (p7 <= 0.5) ptrs.push([757, -158.5, -171.5 + Math.max(0, LIFT) / 2, 1, 0, 0.35]); if (p7 > 0.5) ptrs.push([787, -161.6, -330.5, 1, 0, -0.3]); }
+    else if (st === 6) { if (p6 < 0.55) ptrs.push([757, -174, -171 + RJ * sw * dome(757, -174), 0.6, 0, 0.6]); else ptrs.push([772, crackY(772), -170, 0.4, 0, 1]); }
+    else if (st === 7) { if (p7 <= 0.5) ptrs.push([757, -156, -152 + (bz + LIFT) / 2, 1, 0, 0.35]); if (p7 > 0.5) ptrs.push([787, -161.6, -330.5, 1, 0, -0.3]); }
     else if (st === 8) { const q = Math.min(BC.pts.length - 1, Math.floor(sm(p8 / 0.85) * (BC.pts.length - 1))); ptrs.push([0, 0, 0, 1, 0, 0.3, D3(...BC.pts[q]).applyMatrix4(BODY.B1)]); }
     pointers(ptrs, T);
     if (st !== D.stage) {
@@ -6399,9 +6411,9 @@ requestAnimationFrame(tick);
     { t: [940, YC, -230], d: [1, 0.004, 0.006], r: 0.85 },     // the leak falling below the joint
     // ⑤〜⑧ from the end-beam side, cut at y = CUT_Y: middle beam 1, its frame at S2, bearing, plate, support beam, spring
     { t: [790, -160, -205], d: [0.33, -1, 0.2], r: 0.62 },     // ⑤ the whole path of the water
-    { t: [757, -165, -175], d: [0.25, -1, 0.62], r: 0.15 },    // ⑥ the plate in front of the bearing, from above
-    { t: [757, -160, -178], d: [0.3, -1, 0.05], r: 0.13 },     // ⑦ the gap under the bearing
-    { t: [855, -150, -112], d: [0.35, -1, 0.12], r: 0.24 },    // ⑧ the middle beam over the frame end
+    { t: [760, -165, -176], d: [0.3, -1, 0.14], r: 0.16 },     // ⑥ the plate on the support beam, at the cut: the rust swelling under it
+    { t: [757, -160, -160], d: [0.3, -1, 0.06], r: 0.14 },     // ⑦ the gap over the bearing
+    { t: [735, -150, -112], d: [0.35, -1, 0.12], r: 0.24 },    // ⑧ the middle beam over the bearing
     { t: [752, -160, -324], d: [0.3, -1, -0.03], r: 0.17 },    // ⑦ later: the spring under the support beam
   ];
   // a long lens in this mode: seen from the end almost without perspective, the cut end reads like a cross-section
@@ -6445,15 +6457,15 @@ requestAnimationFrame(tick);
     "③ 止水ゴムの破断：傷んだ止水ゴムが、エンドビーム側の取付け際（溝から出た所）から千切れ、端から奥へ広がっていく。ゴムはミドルビーム側の取付けにぶら下がり、たまっていた土砂が下へ落ちる。",
     "④ 漏水：遊間に入った雨水が千切れた所からそのまま下へ落ちる（国土交通省「道路橋の予防保全」：支承の損傷のほとんどが伸縮装置部からの漏水が原因）。",
     "⑤ 腐食：漏れた水が、ぶら下がった止水ゴムとミドルビームの側面を伝って下へ流れ、フレームやサポートビームを濡らし続ける。錆が広がっていく。",
-    "⑥ ステンレス板の腐食・割れ：ベアリング（❽）の下に入り込んだ水と錆で、サポートビーム上面のステンレス板（❹ 摺動面）が腐食して薄くなり、割れる。",
-    "⑦ がたつき：ベアリングとステンレス板の間にすき間ができ、車が通るたびにミドルビームが沈んでは跳ね返る。フレームのスプリング（❻）も繰り返し押されてクラックが入る（マニュアル：スプリングが劣化するとベアリングにがたつきが生じる）。",
-    "⑧ ミドルビームのひび割れ：がたつきの衝撃が繰り返し加わり、フレームが取り付くミドルビームの下フランジからひび割れが入り、ウェブへ進む。",
+    "⑥ ステンレス板の膨れ・割れ：ステンレス板（❹ 摺動面）とサポートビームの上フランジの間に水が入り、錆が出て膨れ上がる。ステンレス板は押し上げられ、ベアリング（❽）が通る所から割れる。割れた板はベアリングの下で崩れる。",
+    "⑦ がたつき：ベアリングとミドルビームの間にすき間ができ、車が通るたびにミドルビームがベアリングに打ち付けられては跳ね返る（叩き合い）。フレームのスプリング（❻）も繰り返し押されてクラックが入る（マニュアル：スプリングが劣化するとベアリングにがたつきが生じる）。",
+    "⑧ ミドルビームの亀裂：叩き合いが繰り返され、疲労によりミドルビームに亀裂が入る。",
   ];
   function showText() {
     for (const n of nodes) n.obj.traverse(o => { if (o.isMesh && o.material.emissive) o.material.emissiveIntensity = 0; });   // no part highlighted
     for (const li of document.getElementById("list").children) li.setAttribute("aria-selected", "false");
     const det = document.getElementById("detail");
-    det.innerHTML = `<h2>損傷の進行：止水ゴムの破断・漏水からミドルビームのひび割れまで</h2>` + TEXT.map(t => `<p>${t}</p>`).join("") + `<p class="note" style="font-size:12px;color:var(--muted)">${NOTE}</p>`;
+    det.innerHTML = `<h2>損傷の進行：止水ゴムの破断・漏水からミドルビームの亀裂まで</h2>` + TEXT.map(t => `<p>${t}</p>`).join("") + `<p class="note" style="font-size:12px;color:var(--muted)">${NOTE}</p>`;
   }
   function exit() {
     if (!D.on) return;
