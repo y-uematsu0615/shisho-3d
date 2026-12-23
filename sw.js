@@ -1,6 +1,6 @@
 // Offline support. Shell (index, icons, thumbnails) is precached; each model HTML is cached when opened
 // or when 「全モデルをオフライン保存」 is pressed. Models: cache first, refreshed in the background.
-const VER = 'shisho-8f54fe9b11b7';
+const VER = 'shisho-0d582319d784';
 const SHELL = ["./", "index.html", "lock.js", "open.html", "admin.html", "manifest.webmanifest", "icon-180.png", "icon-512.png"];
 const LISTS = ["models.json", "locked.json"];   // which models are public / private: always asked from the network first
 const name = p => p.slice(p.lastIndexOf('/') + 1);
@@ -53,6 +53,9 @@ self.addEventListener('fetch', e => {
     if (isIndex) { // network first so the list stays current
       try { const r = await fetch(e.request); if (r.ok) cache.put(key, r.clone()); return r; }
       catch (err) { return (await cache.match(key)) || (await cache.match('./')) || Response.error(); }
+    }
+    if (['admin.html', 'open.html', 'lock.js'].includes(name(key))) { // network first: these must match the current site
+      try { const r = await fetch(e.request); if (r.ok) cache.put(key, r.clone()); return r; } catch (err) { return (await cache.match(key)) || Response.error(); }
     }
     if (LISTS.includes(name(key))) {
       try { return await loadList(cache, key); } catch (err) { return (await cache.match(key)) || Response.error(); }

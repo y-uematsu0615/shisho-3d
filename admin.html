@@ -31,7 +31,7 @@ button.sub { background: transparent; color: var(--accent); } button:disabled { 
 .sw input:checked { background: var(--accent); } .sw input:checked::after { left: 23px; } .sw span { min-width: 3.2em; color: var(--lock); } .sw input:checked + span { color: var(--accent); }
 .bar { position: fixed; left: 0; right: 0; bottom: 0; background: var(--panel); border-top: 1px solid var(--line); padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px)); }
 .bar > div { max-width: 732px; margin: 0 auto; display: flex; gap: 12px; align-items: center; justify-content: space-between; }
-.err { color: var(--lock); } ol { margin: 0; padding-left: 1.4em; }
+.bar p { max-width: 732px; margin: 0 auto 8px; font-weight: 700; } .err { color: var(--lock); } ol { margin: 0; padding-left: 1.4em; }
 details summary { cursor: pointer; font-weight: 700; }
 </style></head>
 <body><div class="wrap">
@@ -42,11 +42,11 @@ details summary { cursor: pointer; font-weight: 700; }
       <input type="password" id="token" autocomplete="off" spellcheck="false" required>
       <span class="hint">設定をサイトに書き込むための鍵です。GitHub 以外には送りません。</span></label>
     <label class="check"><input type="checkbox" id="keepTok">この端末で記憶する（自分専用の端末だけ）</label>
-    <details><summary>トークンの作り方（最初の1回だけ）</summary>
-      <ol><li>y-uematsu0615 のアカウントで <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub のトークン作成画面</a>を開く</li>
-      <li>Repository access で「Only select repositories」を選び、<b>shisho-3d</b> だけを選ぶ</li>
-      <li>Permissions で <b>Contents</b> を「Read and write」にする</li>
-      <li>「Generate token」を押し、出てきた文字列を上の欄に貼る</li></ol></details>
+    <details open><summary>トークンの作り方（最初の1回だけ）</summary>
+      <ol><li><a href="https://github.com/settings/tokens/new?scopes=public_repo&amp;description=shisho-3d" target="_blank" rel="noopener">GitHub のトークン作成画面</a>を開く。必要な項目には、もうチェックが入っています（lipton0615 と y-uematsu0615 のどちらでも使えます）</li>
+      <li>画面の一番下の緑のボタン「Generate token」を押す</li>
+      <li><b>ghp_</b> で始まる文字列をコピーして、上の欄に貼る（この画面を閉じると二度と表示されません）</li></ol>
+      <p class="hint">このトークンは、作ったアカウントの公開リポジトリすべてに書き込めます。人に渡さないでください。範囲を shisho-3d だけに絞るなら、y-uematsu0615 で<a href="https://github.com/settings/personal-access-tokens/new?name=shisho-3d&amp;target_name=y-uematsu0615&amp;contents=write" target="_blank" rel="noopener">こちらの画面</a>を開き、Repository access で shisho-3d だけを選んで作ります。</p></details>
     <div><button type="submit">設定を開く</button></div>
   </form>
 
@@ -56,39 +56,47 @@ details summary { cursor: pointer; font-weight: 700; }
     <div><button type="submit" id="passB"></button></div>
   </form>
 
-  <div id="models"></div>
   <div id="msg" role="status"></div>
+  <div id="models"></div>
 </div>
-<div class="bar" id="bar" hidden><div><span id="count"></span><button type="button" id="apply">反映する</button></div></div>
+<div class="bar" id="bar" hidden><p id="barmsg" role="status" hidden></p><div><span id="count"></span><button type="button" id="apply">反映する</button></div></div>
 
 <script src="lock.js"></script>
 <script>
 const API = 'https://api.github.com/repos/y-uematsu0615/shisho-3d', TOK = 'shisho-token', $ = id => document.getElementById(id);
-let token = '', head = null, pub = null, locked = null, priv = null, secret = [], want = {};   // want[f] = true: public
+let token = '', head = null, pub = null, locked = null, priv = null, secret = [], want = {}, who = '';   // want[f] = true: public
 
 // ---- GitHub ----
 async function gh(path, opt = {}) {
   const r = await fetch(API + path, { cache: 'no-store', ...opt, headers: { Authorization: 'Bearer ' + token, Accept: opt.raw ? 'application/vnd.github.raw+json' : 'application/vnd.github+json', ...(opt.body ? { 'Content-Type': 'application/json' } : {}) } });
-  if (!r.ok) { const e = new Error('GitHub ' + r.status); e.status = r.status; throw e; }
+  if (!r.ok) { const e = new Error((await r.json().catch(() => ({}))).message || ''); e.status = r.status; e.at = (opt.method || 'GET') + ' ' + path.split('?')[0]; throw e; }
   return opt.raw ? r.arrayBuffer() : r.json();
 }
 const post = (path, body, method = 'POST') => gh(path, { method, body: JSON.stringify(body) });
 const read = f => gh(`/contents/${f}?ref=${head}`, { raw: true });
 const text = async f => new TextDecoder().decode(await read(f));
 const blob = async data => (await post('/git/blobs', { content: await Lock.b64(data), encoding: 'base64' })).sha;
-const explain = e => e.status === 401 ? 'トークンが正しくないか、期限が切れています。' : e.status === 403 || e.status === 404 ? 'このトークンでは shisho-3d に書き込めません。対象リポジトリと Contents の権限を確認してください。'
-  : e.status === 409 || e.status === 422 ? 'ほかの更新と重なりました。開き直して、もう一度設定してください。' : 'GitHub につながりませんでした。通信を確認してください。';
-const say = (t, bad) => { $('msg').textContent = t; $('msg').className = bad ? 'err' : ''; };
+const explain = e => (e.status === 401 ? 'トークンが正しくないか、期限が切れています。作り直して貼ってください。'
+  : e.status === 403 || e.status === 404 ? 'このトークンでは shisho-3d に書き込めません。「トークンの作り方」のリンクから作り直してください。'
+  : e.status === 409 || e.status === 422 ? 'ほかの更新と重なりました。このページを開き直して、もう一度設定してください。'
+  : e.status ? 'GitHub からエラーが返りました。' : e instanceof TypeError ? 'GitHub につながりませんでした。通信を確認してください。' : '処理の途中でエラーになりました。')
+  + `（${[who, e.status, e.at, e.message].filter(Boolean).join(' / ')}）`;
+const say = (t, bad) => {
+  const inBar = !$('bar').hidden && $('pass').hidden;
+  $('msg').textContent = inBar ? '' : t; $('msg').className = bad ? 'err' : '';
+  $('barmsg').textContent = t; $('barmsg').className = bad ? 'err' : ''; $('barmsg').hidden = !inBar || !t;
+};
 
 async function load() {
   head = (await gh('/git/ref/heads/main')).object.sha;
   pub = JSON.parse(await text('models.json')); locked = JSON.parse(await text('locked.json'));
 }
 $('login').addEventListener('submit', async e => {
-  e.preventDefault(); token = $('token').value.trim(); say('確認中…');
+  e.preventDefault(); token = $('token').value.replace(/\s/g, ''); say('確認中…');
   const b = e.target.querySelector('button'); b.disabled = true;
   try {
-    const repo = await gh(''); if (!repo.permissions || !repo.permissions.push) throw Object.assign(new Error(), { status: 403 });
+    who = ''; who = (await (async () => { const u = await fetch('https://api.github.com/user', { cache: 'no-store', headers: { Authorization: 'Bearer ' + token } }); if (!u.ok) throw Object.assign(new Error('token'), { status: u.status }); return u.json(); })()).login;
+    await post('/git/blobs', { content: 'check', encoding: 'utf-8' });   // proves write access; an unused blob changes nothing
     await load();
     if ($('keepTok').checked) localStorage.setItem(TOK, token); else localStorage.removeItem(TOK);
     say(''); $('login').hidden = true; $('token').value = ''; await next();
@@ -141,7 +149,7 @@ function rows() {
       c.addEventListener('change', () => { want[m.f] = c.checked; paint(); bar(); }); l.append(c, w); r.append(im, t, l); box.append(r); paint();
     });
   });
-  $('bar').hidden = false; bar();
+  $('bar').hidden = false; bar(); document.body.style.paddingBottom = '';
 }
 function bar() { const n = changed().length; $('count').textContent = n ? `${n} 件の変更` : '変更はありません'; $('apply').disabled = !n; }
 
