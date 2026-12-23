@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="ja">
+<head><meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta charset="utf-8">
+<title>コンプリゴム 遊間別の変形（マゲバ）</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
+<style>
+/* Layout: one movable section on top (drag the beams or the slider), the four-state sheet below. Same tokens as the index. */
+:root {
+  --bg: #eef0f2; --panel: #f8f9fa; --ink: #1c2329; --muted: #5d6974; --line: #cfd5da; --accent: #1f6fb2; --on: #fff;
+  --font-ui: "Zen Kaku Gothic New", "Hiragino Sans", "Yu Gothic", "Noto Sans JP", sans-serif;
+  --font-data: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root { --bg: #12171b; --panel: #182026; --ink: #e3e8ec; --muted: #94a1ac; --line: #2c3740; --accent: #6cb2ee; --on: #12171b; color-scheme: dark } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-ui); }
+.wrap { max-width: 1100px; margin: 0 auto; display: grid; gap: 14px; padding-block: 12px 32px; padding-left: max(14px, env(safe-area-inset-left, 0px)); padding-right: max(14px, env(safe-area-inset-right, 0px)); }
+header { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; border-bottom: 1.5px solid var(--ink); padding-bottom: 10px; }
+h1 { margin: 0; font-size: 18px; letter-spacing: .03em; }
+.sub { font-size: 12px; color: var(--muted); }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.ctrl { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; padding: 12px 14px; border-top: 1px solid var(--line); }
+.gap { display: flex; align-items: center; gap: 12px; flex: 1 1 300px; font-size: 14px; }
+.gap output { font-family: var(--font-data); font-size: 18px; font-weight: 500; min-width: 5ch; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.gap input { flex: 1; min-width: 0; height: 32px; accent-color: var(--accent); }
+.btns { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+.btns button { font: inherit; font-weight: 500; color: var(--ink); background: transparent; border: 1.5px solid var(--line); border-radius: 4px; min-height: 40px; min-width: 48px; padding: 0 12px; cursor: pointer; }
+.btns button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.btns button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on); font-weight: 700; }
+.paper { background: #fff; }
+#stage { cursor: ew-resize; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+#stage svg { display: block; width: 100%; height: auto; max-height: 64vh; }
+#sheet { overflow-x: auto; padding: 10px; }
+#sheet > svg { display: block; width: 100%; height: auto; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12px; color: var(--muted); }
+.legend i { display: inline-block; width: 16px; height: 11px; vertical-align: -1px; margin-right: 5px; border: 1px solid #555; }
+h2 { margin: 6px 0 0; font-size: 15px; letter-spacing: .04em; }
+</style></head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>コンプリゴム　遊間ごとの変形</h1>
+    <span class="sub">マゲバ ビーム間の断面。イメージ図で、コンプリゴムの寸法と変形量は推定。</span>
+  </header>
+  <section class="panel" aria-label="遊間を動かす">
+    <div id="stage" class="paper"></div>
+    <div class="ctrl">
+      <label class="gap">遊間 <input type="range" id="gap" min="40" max="80" step="0.5" value="60"><output id="aval">60 mm</output></label>
+      <div class="btns" id="presets"><button type="button" data-a="80">80</button><button type="button" data-a="60">60</button><button type="button" data-a="40">40</button></div>
+      <div class="btns" id="modes"><span>60未満</span><button type="button" data-m="A">盛り上がり</button><button type="button" data-m="D">落ち込み</button></div>
+    </div>
+  </section>
+  <div class="legend">
+    <span><i style="background:repeating-linear-gradient(45deg,#f3d9a4 0 2px,#a7772a 2px 3px)"></i>コンプリゴム</span>
+    <span><i style="background:#3a3f44"></i>止水ゴム</span>
+    <span><i style="background:#c9d1d8"></i>ビーム</span>
+    <span>図のビームを左右に引いても動きます。</span>
+  </div>
+  <h2>4種類の一覧</h2>
+  <div class="panel paper" id="sheet"></div>
+</div>
+<script>
+// ---- geometry (mm, z up, road surface z = 0). Beam head / pocket / waterstop from the Mageba model (build_ej.py) ----
+const HEAD = 21.5, LIP_TOP = 34.3, LIP_BOT = 40.6;
+const A0 = 60;                 // gap at which the compri rubber is in its natural shape (YORU sketch)
+const WS_ROOT = -25.5;         // upper root of the waterstop membrane (model at a = 40: zc -56.5 + rz 31)
+const WS_T = 5;                // membrane thickness at the tip
+const BEAM_W = 70, WEB_IN = 32, WEB_OUT = 48, Z_CUT = -100;
+
+// Waterstop membrane: each flank is a quadratic Bezier from its root to the tip. b = 0: flank bowed up/inward
+// (relaxed V); larger b: pushed outward by the compri rubber. Length and thickness never change (YORU 2026-12-23).
+function bez(fl, h, r, n = 32, m = 0) {
+  // cubic Bezier root -> tip. r = 0: the relaxed V. r > 0: the bend next to the root is pushed up
+  // (the membrane is squeezed between its roots and its bends rise; YORU 2026-12-23).
+  const P0 = [fl, WS_ROOT], P3 = [0, WS_ROOT - h], c = 1 / 3;
+  // m > 0 (落ち込み版): the sinking rubber bows the flanks outward into a U
+  const P1 = [fl * c + (fl - fl * c) * m, WS_ROOT + r - h * 0.6 * m], P2 = [fl * 0.6 * m, WS_ROOT - h * c - (h - h * c) * m], pts = [];
+  for (let k = 0; k <= n; k++) { const t = k / n, u = 1 - t, w = [u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t];
+    pts.push([w[0] * P0[0] + w[1] * P1[0] + w[2] * P2[0] + w[3] * P3[0], w[0] * P0[1] + w[1] * P1[1] + w[2] * P2[1] + w[3] * P3[1]]); }
+  return pts;
+}
+function plen(p) { let L = 0; for (let i = 1; i < p.length; i++) L += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); return L; }
+const S_MEM = plen(bez(-41.5, 21, 0, 64));   // at gap 80 the V is 21 deep (about the model's V at 60)
+const B_PUSH = 3;                           // control-point lift at gap 40: the bends rise a little above the roots
+function wsShape(a, b, m = 0) {
+  const fl = -a / 2 - 1.5;
+  let lo = 0.5, hi = 200;
+  for (let i = 0; i < 50; i++) { const mid = (lo + hi) / 2; (plen(bez(fl, mid, b, 64, m)) < S_MEM ? lo = mid : hi = mid); }
+  const h = (lo + hi) / 2;
+  return { a, b, m, h, pts: bez(fl, h, b, 64, m) };
+}
+// sinking version: the lower ends of the flanks stick together (stem of length g), the sides bulge above it
+function wsStem(a, g, b) {     // b < 0: the shoulders are lowered
+  const fl = -a / 2 - 1.5, h = bisect(q => plen(bez(fl, q, b, 64)) + g - S_MEM, 0.5, 200), pts = bez(fl, h, b, 64);
+  for (let k = 1; k <= 12; k++) pts.push([0, WS_ROOT - h - g * k / 12]);
+  return { a, h: h + g, pts };
+}
+function wsDepth(a) { return wsShape(a, a < A0 ? B_PUSH * Math.min(1, (A0 - a) / 20) : 0); }
+
+function pocketCurve(n = 8) {
+  const r = [];
+  for (let k = 0; k <= n; k++) { const t = k * Math.PI / 2 / n; r.push([19 + 13 * Math.cos(t), -LIP_TOP + 12.8 * Math.sin(t)]); }
+  return r;
+}
+// beam outline as (t, z): t = distance from the gap face into the beam
+function beamProfile() {
+  const q = [...Array(9).keys()].map(k => { const t = k * Math.PI / 16; return [R_EDGE - R_EDGE * Math.cos(t), -R_EDGE + R_EDGE * Math.sin(t)]; }).concat([[BEAM_W, 0], [BEAM_W, -HEAD], [WEB_OUT, -HEAD], [WEB_OUT, Z_CUT], [WEB_IN, Z_CUT], [WEB_IN, -LIP_BOT],
+    [6, -LIP_BOT], [5, -LIP_BOT + 1.1], [5, -LIP_TOP - 1.2], [6, -LIP_TOP], [7, -LIP_TOP + 1.8], [9, -LIP_TOP + 3],
+    [13, -LIP_TOP + 3], [15, -LIP_TOP + 1.8], [16, -LIP_TOP]]);
+  return q.concat(pocketCurve(), [[0, -HEAD]]);
+}
+function anchorPath() {  // waterstop anchor in the pocket, (t, z)
+  const pc = pocketCurve().slice().reverse();
+  const q = [[1.5, -HEAD - 1.5], [3, -HEAD]];
+  pc.forEach(([t, z], i) => { const a = (8 - i) * Math.PI / 16; q.push([t - 0.3 * Math.cos(a), z - 0.3 * Math.sin(a)]); });
+  return q.concat([[29, -LIP_TOP], [27.5, -LIP_TOP + 2.5], [24.5, -LIP_TOP + 4.6], [20.5, -LIP_TOP + 4.2], [17.5, -LIP_TOP + 2.2],
+    [16, -LIP_TOP], [15, -LIP_TOP + 1.5], [13.5, -LIP_TOP + 3.8], [11, -LIP_TOP + 4.5], [8, -LIP_TOP + 3.8],
+    [6, -LIP_TOP + 1.5], [5, -LIP_TOP], [2.5, -LIP_TOP], [1.5, -LIP_TOP + 1.3], [1.5, -30.5]]);
+}
+function wsZ(a, w, x) {        // upper surface height at x (flanks are monotonic in x)
+  const X = -Math.min(Math.abs(x), a / 2 + 1.5), p = w.pts;
+  for (let i = 1; i < p.length; i++) if (p[i][0] >= X) { const [x0, z0] = p[i - 1], [x1, z1] = p[i]; return z0 + (z1 - z0) * (X - x0) / Math.max(1e-9, x1 - x0); }
+  return p[p.length - 1][1];
+}
+function wsUpper(a, w) { const L = w.pts; return L.concat(L.slice(0, -1).reverse().map(([x, z]) => [-x, z])); }
+function waterstop(a, w) {
+  const up = wsUpper(a, w);
+  let pts = up.slice();
+  pts = pts.concat(anchorPath().slice(1, -1).map(([t, z]) => [a / 2 + t, z]));
+  // underside: the upper surface offset by the membrane thickness along its normal
+  const off = up.map(([x, z], i) => {
+    const [x0, z0] = up[Math.max(0, i - 1)], [x1, z1] = up[Math.min(up.length - 1, i + 1)];
+    const dx = x1 - x0, dz = z1 - z0, L = Math.hypot(dx, dz) || 1;
+    if (i === (up.length - 1) / 2) return [0, z - WS_T * 1.2];
+    const w = Math.min(1, Math.min(i, up.length - 1 - i) / 14);   // straight down at the root, where it joins the anchor
+    let nx = w * dz / L, nz = -w * dx / L - (1 - w); const q = Math.hypot(nx, nz);
+    return [x + WS_T * nx / q, z + WS_T * nz / q];
+  });
+  const m = (off.length - 1) / 2;   // round the underside at the tip
+  for (let pass = 0; pass < 4; pass++) for (let i = m - 3; i <= m + 3; i++) off[i] = [(off[i - 1][0] + off[i][0] + off[i + 1][0]) / 3, (off[i - 1][1] + off[i][1] + off[i + 1][1]) / 3];
+  // keep the full thickness below the crease
+  const dz = up[m][1] - WS_T - off[m][1];
+  for (let i = m - 9; i <= m + 9; i++) off[i] = [off[i][0], off[i][1] + dz * Math.cos((i - m) / 10 * Math.PI / 2) ** 2];
+  pts = pts.concat(off.reverse());
+  return pts.concat(anchorPath().reverse().slice(1, -1).map(([t, z]) => [-a / 2 - t, z]));
+}
+function area(p) { let s = 0; for (let i = 0; i < p.length; i++) { const [x1, y1] = p[i], [x2, y2] = p[(i + 1) % p.length]; s += x1 * y2 - x2 * y1; } return Math.abs(s) / 2; }
+
+// top surface of the rubber for a given shape parameter
+// Compri rubber: top set below the rounded beam corner (R), sides held against the beam faces,
+// bottom a shallow V that never touches the waterstop (YORU 2026-12-23).
+const R_EDGE = 5;              // beam top corner radius (estimated)
+const ZT0 = -6;                // rubber top at gap 60
+const ZS0 = -21.5;             // side bottom at gap 60
+const V60 = 13;                // depth of the pointed underside at gap 60
+const SAG80 = 2;               // sag of the top at gap 80
+const SINK40 = 4;              // sinking version: dip of the top at gap 40
+const DOME40 = 5.5;            // push-up version: bulge of the top at gap 40, just below the road (YORU: ok if the area no longer matches)
+function topProfile(a, kind, s, u, z0, n = 40) {
+  const pts = [];
+  for (let k = 0; k <= n; k++) {
+    const x = -a / 2 + a * k / n, e = 2 * x / a;
+    let z;
+    if (kind === 'flat') z = z0;
+    else if (kind === 'para') z = z0 + s * (1 - e * e);            // s > 0 dome, s < 0 sag
+    else z = z0 + u - (u + s) * (1 - Math.abs(e)) ** 1.15;         // fold: corners +u, centre -s
+    pts.push([x, z]);
+  }
+  return pts;
+}
+const CLR = 1.5;               // least clearance to the waterstop at 60 and above; closes to 0 at 40
+const clrOf = a => a >= A0 ? CLR : CLR * Math.max(0, (a - 40) / (A0 - 40));
+// underside: a pointed V, never closer to the waterstop than clrOf(a). right -> centre -> left
+function bottomProfile(a, zs, v, d, n = 80) {
+  const pts = [];
+  for (let k = 0; k <= n; k++) {
+    const x = a / 2 - a * k / n;
+    pts.push([x, Math.max(zs - v * (1 - Math.abs(2 * x / a)), wsZ(a, d, x) + clrOf(a))]);
+  }
+  return pts;
+}
+function rubberPoly(a, top, zs, v, d) { return top.concat(bottomProfile(a, zs, v, d)); }
+function clearance(a, zs, v, d) {
+  let m = 1e9;
+  for (const [x, z] of bottomProfile(a, zs, v, d)) if (Math.abs(x) < a / 2 - 0.5) m = Math.min(m, z - wsZ(a, d, x));
+  return m;
+}
+function bisect(f, lo, hi, n = 50) { for (let i = 0; i < n; i++) { const m = (lo + hi) / 2; (f(m) < 0 ? lo = m : hi = m); } return (lo + hi) / 2; }
+const para = (a, s) => topProfile(a, 'para', s, 0, ZT0);
+const AREA0 = area(rubberPoly(A0, para(A0, 0), ZS0, V60, wsDepth(A0)));
+
+// The length of the waterstop is the same at every gap; the section area of the rubber from 60 up.
+// mode 'A': below 60 the bends of the waterstop rise and push the rubber up.
+// mode 'D': below 60 the rubber sinks and the lower ends of the waterstop flanks stick together.
+function solve(a, mode) {
+  let d = wsDepth(a), v = V60, zs = ZS0, s = 0;
+  const err = () => area(rubberPoly(a, para(a, s), zs, v, d)) - AREA0;
+  if (a > A0) {                    // widened: slight sag, the rest is thinned from below
+    s = -SAG80 * (a - A0) / 20;
+    zs = -bisect(q => { zs = -q; return err(); }, 5, 40);
+  } else if (a < A0 && mode === 'D') {
+    const t = (A0 - a) / 20; s = -SINK40 * t;
+    d = wsStem(a, STEM40 * t, -DROP40 * t); v = V60 + VSINK * t;
+  } else if (a < A0) {             // squeezed: the point grows, the top bulges a little
+    const t = (A0 - a) / 20;
+    v = V60 + VGROW * t; s = DOME40 * t;
+  }
+  return { a, rz: d.h, ws: d, top: para(a, s), zs, v, s, m: d.m, gapMin: clearance(a, zs, v, d) };
+}
+const VGROW = 14;           // how much the point grows down to gap 40
+const DROP40 = 11;          // sinking version: how far the shoulders of the waterstop are lowered at gap 40
+const STEM40 = 11;          // sinking version: length stuck together at gap 40
+const VSINK = 13;           // sinking version: how much the point grows down to gap 40
+
+// ---- drawing ----
+const NS = 'http://www.w3.org/2000/svg';
+let uid = 0;
+function el(tag, attrs, parent) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+const P = p => p.map(([x, z]) => `${x.toFixed(2)},${(-z).toFixed(2)}`).join(' ');
+
+function draw(container, a, mode, opts = {}) {
+  const st = solve(a, mode);
+    const vb = opts.compact ? [-82, -48, 164, 128] : [-96, -48, 192, 128];
+  const svg = el('svg', { viewBox: vb.join(' '), 'font-family': 'Hiragino Sans, Yu Gothic UI, Meiryo, sans-serif' });
+  const id = 'h' + (uid++);
+  const defs = el('defs', {}, svg);
+  const pr = el('pattern', { id: id + 'r', patternUnits: 'userSpaceOnUse', width: 4, height: 4, patternTransform: 'rotate(45)' }, defs);
+  el('rect', { width: 4, height: 4, fill: '#f3d9a4' }, pr);
+  el('line', { x1: 0, y1: 0, x2: 0, y2: 4, stroke: '#a7772a', 'stroke-width': 0.7 }, pr);
+  const ps = el('pattern', { id: id + 's', patternUnits: 'userSpaceOnUse', width: 6, height: 6, patternTransform: 'rotate(-45)' }, defs);
+  el('rect', { width: 6, height: 6, fill: '#c9d1d8' }, ps);
+  el('line', { x1: 0, y1: 0, x2: 0, y2: 6, stroke: '#9aa6b1', 'stroke-width': 0.35 }, ps);
+  const clip = el('clipPath', { id: id + 'c' }, defs);
+  el('rect', { x: vb[0], y: vb[1], width: vb[2], height: vb[3] }, clip);
+
+  const g = el('g', { 'clip-path': `url(#${id}c)` }, svg);
+  // beams
+  const bp = beamProfile();
+  el('polygon', { points: P(bp.map(([t, z]) => [-a / 2 - t, z])), fill: `url(#${id}s)`, stroke: '#2b3238', 'stroke-width': 0.6 }, g);
+  el('polygon', { points: P(bp.map(([t, z]) => [a / 2 + t, z])), fill: `url(#${id}s)`, stroke: '#2b3238', 'stroke-width': 0.6 }, g);
+  // break lines at the cut
+  [[-a / 2 - BEAM_W, -1], [a / 2 + BEAM_W, 1]].forEach(([x, s]) => {
+    el('polyline', { points: P([[x, 3], [x, -6], [x - 2 * s, -9], [x + 2 * s, -12], [x, -15], [x, -24]]), fill: 'none', stroke: '#2b3238', 'stroke-width': 0.5 }, g);
+  });
+  // waterstop
+  el('polygon', { points: P(waterstop(a, st.ws)), fill: '#3a3f44', stroke: '#111', 'stroke-width': 0.4 }, g);
+  // compri rubber
+  el('polygon', { points: P(rubberPoly(a, st.top, st.zs, st.v, st.ws)), fill: `url(#${id}r)`, stroke: '#7a4f10', 'stroke-width': 0.8, 'stroke-linejoin': 'round' }, g);
+
+  // gap dimension
+  const dy = opts.dy || -40;
+  el('line', { x1: -a / 2, y1: -2, x2: -a / 2, y2: dy - 3, stroke: '#333', 'stroke-width': 0.35 }, svg);
+  el('line', { x1: a / 2, y1: -2, x2: a / 2, y2: dy - 3, stroke: '#333', 'stroke-width': 0.35 }, svg);
+  const ar = (x, d) => `${x},${dy} ${x + 3 * d},${dy - 1.1} ${x + 3 * d},${dy + 1.1}`;
+  el('line', { x1: -a / 2, y1: dy, x2: a / 2, y2: dy, stroke: '#333', 'stroke-width': 0.35 }, svg);
+  el('polygon', { points: ar(-a / 2, 1), fill: '#333' }, svg);
+  el('polygon', { points: ar(a / 2, -1), fill: '#333' }, svg);
+  const tx = el('text', { x: 0, y: dy - 2.2, 'text-anchor': 'middle', 'font-size': opts.compact ? 6.5 : 5.5, fill: '#111', 'font-weight': 700 }, svg);
+  tx.textContent = `${Math.round(a)}`;
+
+  if (!opts.compact) {
+    const lab = (x, y, x2, y2, t, anchor) => {
+      el('line', { x1: x, y1: y, x2: x2, y2: y2, stroke: '#555', 'stroke-width': 0.3 }, svg);
+      const e = el('text', { x: x2 + (anchor === 'start' ? 1 : -1), y: y2 + 1.6, 'font-size': 4, fill: '#333', 'text-anchor': anchor }, svg);
+      e.textContent = t;
+    };
+    lab(-a / 2 + 8, 10, -a / 2 - 26, -6, 'コンプリゴム', 'end');
+    const q = st.ws.pts[46];
+    lab(q[0] - 2.2, -q[1] + 1.2, -a / 2 - 9, 66, '止水ゴム', 'end');
+    lab(a / 2 + 24, 10, a / 2 + 32, -8, 'ビーム', 'start');
+  }
+  container.appendChild(svg);
+  return st;
+}
+
+
+// one sheet with the four states: 80 -> 60 -> branches to the two versions below 60
+function flowSheet(container) {
+  const W = 1500, H = 690, PW = 420, PH = PW * 105 / 164;
+  const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, 'font-family': 'Hiragino Sans, Yu Gothic UI, Meiryo, sans-serif' }, container);
+  const panel = (x, y, a, m, t) => {
+    el('text', { x: x + PW / 2, y: y + 22, 'text-anchor': 'middle', 'font-size': 22, 'font-weight': 700, fill: '#1d2329' }, svg).textContent = t;
+    const box = document.createElementNS(NS, 'g'); svg.appendChild(box);
+    draw(box, a, m, { compact: true, dy: -17 });
+    const n = box.firstChild; n.setAttribute('viewBox', '-82 -27 164 105');
+    for (const [k, v] of Object.entries({ x, y: y + 34, width: PW, height: PH })) n.setAttribute(k, v);
+    n.style.cssText = `width:${PW}px;height:${PH}px`;
+  };
+  const yT = 6, yB = yT + 34 + PH + 34, yM = (yT + yB) / 2, x1 = 10, x2 = x1 + PW + 70, x3 = W - PW - 10;
+  panel(x1, yM, 80, 'A', '遊間 80'); panel(x2, yM, 60, 'A', '遊間 60');
+  panel(x3, yT, 40, 'A', '遊間 60未満（盛り上がり）'); panel(x3, yB, 40, 'D', '遊間 60未満（落ち込み）');
+  const cy = y => y + 34 + PH * 0.36, arrow = pts => {
+    const [p, q] = pts.slice(-2), L = Math.hypot(q[0] - p[0], q[1] - p[1]), u = [(q[0] - p[0]) / L, (q[1] - p[1]) / L], hd = 20;
+    const e = [q[0] - u[0] * hd, q[1] - u[1] * hd];
+    el('polyline', { points: pts.slice(0, -1).concat([e]).map(v => v.join()).join(' '), fill: 'none', stroke: '#2b3238', 'stroke-width': 5, 'stroke-linejoin': 'round' }, svg);
+    el('polygon', { points: [q, [e[0] - u[1] * 11, e[1] + u[0] * 11], [e[0] + u[1] * 11, e[1] - u[0] * 11]].map(v => v.join()).join(' '), fill: '#2b3238' }, svg);
+  };
+  arrow([[x1 + PW + 8, cy(yM)], [x2 - 8, cy(yM)]]);
+  const xs = x2 + PW + 8, xm = (xs + x3) / 2 - 4;
+  arrow([[xs, cy(yM)], [xm, cy(yM)], [xm, cy(yT)], [x3 - 8, cy(yT)]]);
+  arrow([[xs, cy(yM)], [xm, cy(yM)], [xm, cy(yB)], [x3 - 8, cy(yB)]]);
+}
+
+// ---- UI ----
+const stage = document.getElementById('stage'), gapIn = document.getElementById('gap'), aval = document.getElementById('aval');
+let gap = 60, mode = 'A', anim = 0, queued = false;
+function render() {
+  queued = false;
+  const small = stage.clientWidth < 600, box = document.createElement('div');
+  draw(box, gap, mode, { compact: small, dy: -17 });
+  const svg = box.firstChild;
+  svg.setAttribute('viewBox', small ? '-82 -27 164 106' : '-96 -27 192 106');
+  svg.setAttribute('role', 'img');
+  svg.setAttribute('aria-label', `遊間 ${Math.round(gap)} mm の断面`);
+  stage.replaceChildren(svg);
+  aval.textContent = Math.round(gap) + ' mm';
+  gapIn.value = gap;
+  document.querySelectorAll('#presets button').forEach(b => b.setAttribute('aria-pressed', Math.abs(gap - b.dataset.a) < 0.25));
+  document.querySelectorAll('#modes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === mode));
+}
+function setGap(a) { gap = Math.min(80, Math.max(40, a)); if (!queued) { queued = true; requestAnimationFrame(render); } }
+function moveTo(a) {
+  cancelAnimationFrame(anim);
+  const from = gap, t0 = performance.now(), T = 250 + 25 * Math.abs(a - from);
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { setGap(a); return; }
+  const step = t => { const k = Math.min(1, Math.max(0, (t - t0) / T)), e = k * k * (3 - 2 * k); setGap(from + (a - from) * e); if (k < 1) anim = requestAnimationFrame(step); };
+  anim = requestAnimationFrame(step);
+}
+gapIn.addEventListener('input', () => { cancelAnimationFrame(anim); setGap(+gapIn.value); });
+document.querySelectorAll('#presets button').forEach(b => b.addEventListener('click', () => moveTo(+b.dataset.a)));
+document.querySelectorAll('#modes button').forEach(b => b.addEventListener('click', () => {
+  mode = b.dataset.m; setGap(gap); if (gap > 59) moveTo(40);
+}));
+// drag a beam: both beams move, so the gap changes by twice the drag
+let drag = null;
+stage.addEventListener('pointerdown', e => {
+  const r = stage.getBoundingClientRect(), svg = stage.firstChild, m = svg.getScreenCTM();
+  cancelAnimationFrame(anim);
+  drag = { id: e.pointerId, x: e.clientX, g: gap, s: (e.clientX < r.left + r.width / 2 ? -2 : 2) / m.a };
+  stage.setPointerCapture(e.pointerId);
+});
+stage.addEventListener('pointermove', e => { if (drag && e.pointerId === drag.id) setGap(drag.g + (e.clientX - drag.x) * drag.s); });
+for (const ev of ['pointerup', 'pointercancel']) stage.addEventListener(ev, () => { drag = null; });
+addEventListener('resize', () => setGap(gap));
+flowSheet(document.getElementById('sheet'));
+render();
+</script>
+<!--site-nav-->
+<style>.site-home{font:500 13px/1 var(--font-ui,sans-serif);color:var(--accent,#1f6fb2);text-decoration:none;border:1.5px solid currentColor;border-radius:4px;padding:6px 10px;align-self:center;white-space:nowrap;background:var(--panel,#fff)}
+.site-home.float{position:fixed;z-index:50;top:max(6px,env(safe-area-inset-top,0px));left:max(6px,env(safe-area-inset-left,0px));opacity:.94}</style>
+<script>(()=>{const a=document.createElement('a');a.href='./';a.className='site-home';a.textContent='‹ 一覧';const h=document.querySelector('header');
+const place=()=>{if(h&&getComputedStyle(h).display!=='none'){a.classList.remove('float');if(a.parentNode!==h)h.prepend(a);}else{a.classList.add('float');if(a.parentNode!==document.body)document.body.appendChild(a);}};
+place();addEventListener('resize',place);
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});})();</script>
+</body>
+</html>
