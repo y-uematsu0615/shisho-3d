@@ -1,6 +1,6 @@
 // Offline support. Shell (index, icons, thumbnails) is precached; each model HTML is cached when opened
 // or when 「全モデルをオフライン保存」 is pressed. Models: cache first, refreshed in the background.
-const VER = 'shisho-0d582319d784';
+const VER = 'shisho-ef7e76f38742';
 const SHELL = ["./", "index.html", "lock.js", "open.html", "admin.html", "manifest.webmanifest", "icon-180.png", "icon-512.png"];
 const LISTS = ["models.json", "locked.json"];   // which models are public / private: always asked from the network first
 const name = p => p.slice(p.lastIndexOf('/') + 1);

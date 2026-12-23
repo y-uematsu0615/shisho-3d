@@ -85,6 +85,7 @@ const say = (t, bad) => {
   const inBar = !$('bar').hidden && $('pass').hidden;
   $('msg').textContent = inBar ? '' : t; $('msg').className = bad ? 'err' : '';
   $('barmsg').textContent = t; $('barmsg').className = bad ? 'err' : ''; $('barmsg').hidden = !inBar || !t;
+  if (t && !inBar) $('msg').scrollIntoView({ block: 'nearest' });
 };
 
 async function load() {
