@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="ja"><head><meta name="robots" content="noindex, nofollow, noarchive"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://api.github.com; form-action 'none'; base-uri 'none'">
+<title>公開設定｜橋梁部材 3Dモデル集</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
+<style>
+/* Layout: sign-in panel first; after that one row per model with a switch, and a bar with the pending changes at the bottom */
+:root { --bg: #eef0f2; --panel: #f8f9fa; --ink: #1c2329; --muted: #5d6974; --line: #cfd5da; --accent: #1f6fb2; --on: #fff; --lock: #b3432f;
+  --font-ui: "Zen Kaku Gothic New", "Hiragino Sans", "Yu Gothic", "Noto Sans JP", sans-serif; --font-data: "IBM Plex Mono", ui-monospace, Menlo, monospace; }
+@media (prefers-color-scheme: dark) { :root { --bg: #12171b; --panel: #182026; --ink: #e3e8ec; --muted: #94a1ac; --line: #2c3740; --accent: #6cb2ee; --on: #12171b; --lock: #ee8f7c; color-scheme: dark } }
+* { box-sizing: border-box; } [hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.7 var(--font-ui); }
+.wrap { max-width: 760px; margin: 0 auto; padding: 14px max(14px, env(safe-area-inset-right, 0px)) 120px max(14px, env(safe-area-inset-left, 0px)); display: grid; gap: 14px; }
+header { display: flex; align-items: center; gap: 12px; border-bottom: 1.5px solid var(--ink); padding-bottom: 10px; }
+h1 { margin: 0; font-size: 18px; } h2 { margin: 10px 0 4px; font-size: 14px; } a { color: var(--accent); }
+.home { font-size: 13px; text-decoration: none; border: 1.5px solid currentColor; border-radius: 4px; padding: 3px 10px; white-space: nowrap; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 14px; display: grid; gap: 12px; }
+.field { display: grid; gap: 4px; } .field > span { font-weight: 700; } .hint { font-size: 12px; color: var(--muted); }
+input[type=password] { font: inherit; font-size: 16px; color: var(--ink); background: var(--bg); border: 1.5px solid var(--line); border-radius: 4px; min-height: 42px; padding: 0 10px; width: 100%; }
+.check { display: flex; gap: 8px; align-items: center; font-size: 13px; }
+button { font: inherit; font-weight: 700; color: var(--on); background: var(--accent); border: 1.5px solid var(--accent); border-radius: 4px; min-height: 42px; padding: 0 18px; cursor: pointer; }
+button.sub { background: transparent; color: var(--accent); } button:disabled { opacity: .45; cursor: default; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.row { display: grid; grid-template-columns: 64px 1fr auto; gap: 12px; align-items: center; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 8px 12px 8px 8px; margin-top: 6px; }
+.row.changed { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
+.row img { width: 64px; height: 48px; object-fit: cover; border-radius: 3px; background: #dfe3e7; }
+.row b { display: block; font-weight: 700; line-height: 1.4; } .row small { color: var(--muted); }
+.sw { display: flex; align-items: center; gap: 8px; cursor: pointer; min-height: 42px; font-size: 13px; font-weight: 700; }
+.sw input { appearance: none; margin: 0; width: 46px; height: 26px; border-radius: 13px; background: var(--lock); position: relative; cursor: pointer; transition: background .15s; }
+.sw input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: left .15s; }
+.sw input:checked { background: var(--accent); } .sw input:checked::after { left: 23px; } .sw span { min-width: 3.2em; color: var(--lock); } .sw input:checked + span { color: var(--accent); }
+.bar { position: fixed; left: 0; right: 0; bottom: 0; background: var(--panel); border-top: 1px solid var(--line); padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px)); }
+.bar > div { max-width: 732px; margin: 0 auto; display: flex; gap: 12px; align-items: center; justify-content: space-between; }
+.err { color: var(--lock); } ol { margin: 0; padding-left: 1.4em; }
+details summary { cursor: pointer; font-weight: 700; }
+</style></head>
+<body><div class="wrap">
+  <header><a class="home" href="./">‹ 一覧</a><h1>公開設定</h1></header>
+
+  <form class="panel" id="login">
+    <label class="field"><span>GitHub のアクセストークン</span>
+      <input type="password" id="token" autocomplete="off" spellcheck="false" required>
+      <span class="hint">設定をサイトに書き込むための鍵です。GitHub 以外には送りません。</span></label>
+    <label class="check"><input type="checkbox" id="keepTok">この端末で記憶する（自分専用の端末だけ）</label>
+    <details><summary>トークンの作り方（最初の1回だけ）</summary>
+      <ol><li>y-uematsu0615 のアカウントで <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub のトークン作成画面</a>を開く</li>
+      <li>Repository access で「Only select repositories」を選び、<b>shisho-3d</b> だけを選ぶ</li>
+      <li>Permissions で <b>Contents</b> を「Read and write」にする</li>
+      <li>「Generate token」を押し、出てきた文字列を上の欄に貼る</li></ol></details>
+    <div><button type="submit">設定を開く</button></div>
+  </form>
+
+  <form class="panel" id="pass" hidden>
+    <label class="field"><span id="passT"></span><input type="password" id="pw" minlength="12" required><span class="hint" id="passH"></span></label>
+    <label class="field" id="pw2f"><span>もう一度</span><input type="password" id="pw2" autocomplete="new-password"></label>
+    <div><button type="submit" id="passB"></button></div>
+  </form>
+
+  <div id="models"></div>
+  <div id="msg" role="status"></div>
+</div>
+<div class="bar" id="bar" hidden><div><span id="count"></span><button type="button" id="apply">反映する</button></div></div>
+
+<script src="lock.js"></script>
+<script>
+const API = 'https://api.github.com/repos/y-uematsu0615/shisho-3d', TOK = 'shisho-token', $ = id => document.getElementById(id);
+let token = '', head = null, pub = null, locked = null, priv = null, secret = [], want = {};   // want[f] = true: public
+
+// ---- GitHub ----
+async function gh(path, opt = {}) {
+  const r = await fetch(API + path, { cache: 'no-store', ...opt, headers: { Authorization: 'Bearer ' + token, Accept: opt.raw ? 'application/vnd.github.raw+json' : 'application/vnd.github+json', ...(opt.body ? { 'Content-Type': 'application/json' } : {}) } });
+  if (!r.ok) { const e = new Error('GitHub ' + r.status); e.status = r.status; throw e; }
+  return opt.raw ? r.arrayBuffer() : r.json();
+}
+const post = (path, body, method = 'POST') => gh(path, { method, body: JSON.stringify(body) });
+const read = f => gh(`/contents/${f}?ref=${head}`, { raw: true });
+const text = async f => new TextDecoder().decode(await read(f));
+const blob = async data => (await post('/git/blobs', { content: await Lock.b64(data), encoding: 'base64' })).sha;
+const explain = e => e.status === 401 ? 'トークンが正しくないか、期限が切れています。' : e.status === 403 || e.status === 404 ? 'このトークンでは shisho-3d に書き込めません。対象リポジトリと Contents の権限を確認してください。'
+  : e.status === 409 || e.status === 422 ? 'ほかの更新と重なりました。開き直して、もう一度設定してください。' : 'GitHub につながりませんでした。通信を確認してください。';
+const say = (t, bad) => { $('msg').textContent = t; $('msg').className = bad ? 'err' : ''; };
+
+async function load() {
+  head = (await gh('/git/ref/heads/main')).object.sha;
+  pub = JSON.parse(await text('models.json')); locked = JSON.parse(await text('locked.json'));
+}
+$('login').addEventListener('submit', async e => {
+  e.preventDefault(); token = $('token').value.trim(); say('確認中…');
+  const b = e.target.querySelector('button'); b.disabled = true;
+  try {
+    const repo = await gh(''); if (!repo.permissions || !repo.permissions.push) throw Object.assign(new Error(), { status: 403 });
+    await load();
+    if ($('keepTok').checked) localStorage.setItem(TOK, token); else localStorage.removeItem(TOK);
+    say(''); $('login').hidden = true; $('token').value = ''; await next();
+  } catch (err) { say(explain(err), true); }
+  b.disabled = false;
+});
+async function next() {   // a passphrase is needed once private models exist, to list them
+  priv = Lock.kept(locked);
+  if (locked.files.length && !priv) { askPass(false); return; }
+  secret = locked.files.length ? await Lock.list(locked) : [];
+  want = {}; pub.sections.forEach(x => x.models.forEach(m => want[m.f] = true)); secret.forEach(m => want[m.f] = false);
+  rows();
+}
+let afterPass = null;
+function askPass(fresh, then) {
+  afterPass = then || next;
+  $('pass').hidden = false; $('pass').dataset.fresh = fresh ? 1 : '';
+  $('passT').textContent = fresh ? '合言葉を決める' : '合言葉';
+  $('passH').textContent = fresh ? '非公開のモデルを開くときに使います。12文字以上。忘れると誰にも戻せないので、必ず控えてください。' : '非公開のモデルがあるため、設定を開くのに必要です。';
+  $('passB').textContent = fresh ? 'この合言葉で反映する' : '開く';
+  $('pw').autocomplete = fresh ? 'new-password' : 'current-password'; $('pw').minLength = fresh ? 12 : 1;
+  $('pw2f').hidden = !fresh; $('pw').value = $('pw2').value = ''; $('pw').focus(); $('pass').scrollIntoView({ block: 'center' });
+}
+$('pass').addEventListener('submit', async e => {
+  e.preventDefault(); const fresh = !!e.target.dataset.fresh, pw = $('pw').value;
+  if (fresh && pw !== $('pw2').value) return say('2つの合言葉が一致していません。', true);
+  say('確認中…'); $('passB').disabled = true;
+  try {
+    if (fresh) { const k = await Lock.create(pw); locked = { ...k.head, files: [] }; priv = k.priv; Lock.keep(locked, priv, false); }
+    else priv = await Lock.unlock(locked, pw, false);
+    $('pass').hidden = true; $('pw').value = $('pw2').value = ''; say(''); await afterPass();
+  } catch (err) { say(fresh ? '合言葉を設定できませんでした。' : '合言葉が違います。', true); }
+  $('passB').disabled = false;
+});
+
+// ---- list ----
+const changed = () => Object.keys(want).filter(f => want[f] === secret.some(m => m.f === f));
+function rows() {
+  const box = $('models'); box.replaceChildren();
+  pub.sections.forEach(x => {
+    const all = x.models.map(m => ({ ...m })).concat(secret.filter(m => m.sec === x.title)).sort((p, q) => p.o - q.o); if (!all.length) return;
+    const h = document.createElement('h2'); h.textContent = x.title; box.append(h);
+    all.forEach(m => {
+      const r = document.createElement('div'); r.className = 'row';
+      const im = new Image(64, 48); im.alt = ''; im.loading = 'lazy'; im.src = m.thumb || 'thumbs/' + m.f.replace(/\.html$/, '.jpg');
+      const t = document.createElement('div'), b = document.createElement('b'), s = document.createElement('small'); b.textContent = m.name + m.tags.map(g => '（' + g[1] + '）').join(''); s.textContent = m.kind; t.append(b, s);
+      const l = document.createElement('label'); l.className = 'sw'; const c = document.createElement('input'), w = document.createElement('span');
+      c.type = 'checkbox'; c.setAttribute('role', 'switch'); c.checked = want[m.f]; c.setAttribute('aria-label', m.kind + ' ' + m.name + ' を公開する'); c.dataset.f = m.f;
+      const paint = () => { w.textContent = c.checked ? '公開' : '非公開'; r.classList.toggle('changed', changed().includes(m.f)); };
+      c.addEventListener('change', () => { want[m.f] = c.checked; paint(); bar(); }); l.append(c, w); r.append(im, t, l); box.append(r); paint();
+    });
+  });
+  $('bar').hidden = false; bar();
+}
+function bar() { const n = changed().length; $('count').textContent = n ? `${n} 件の変更` : '変更はありません'; $('apply').disabled = !n; }
+
+// ---- write: everything goes in one commit, so the site never shows a half-changed state ----
+async function apply() {
+  const ch = changed(); if (!ch.length) return;
+  if (ch.some(f => !want[f]) && !locked.pub) { askPass(true, apply); return; }
+  $('apply').disabled = true; document.querySelectorAll('.sw input').forEach(c => c.disabled = true);
+  try {
+    const tree = [], file = async (path, data) => tree.push({ path, mode: '100644', type: 'blob', sha: await blob(data) }), del = path => tree.push({ path, mode: '100644', type: 'blob', sha: null });
+    const p2 = structuredClone(pub); let s2 = secret.slice(), i = 0;
+    for (const f of ch) {
+      const jpg = 'thumbs/' + f.replace(/\.html$/, '.jpg'), enc = Lock.encPath(f);
+      say(`処理中 ${++i} / ${ch.length}`);
+      if (!want[f]) {
+        const x = p2.sections.find(x => x.models.some(m => m.f === f)), k = x.models.findIndex(m => m.f === f);
+        const th = 'data:image/jpeg;base64,' + await Lock.b64(await read(jpg));
+        await file(enc, await Lock.seal(locked.pub, await read(f))); del(f); del(jpg);
+        s2.push({ ...x.models.splice(k, 1)[0], sec: x.title, thumb: th });
+      } else {
+        const { sec, thumb, ...m } = s2.find(m => m.f === f); s2 = s2.filter(m => m.f !== f);
+        await file(f, await Lock.open(priv, await read(enc))); await file(jpg, Lock.un64(thumb.split(',')[1])); del(enc);
+        const x = p2.sections.find(x => x.title === sec); x.models.push(m); x.models.sort((p, q) => p.o - q.o);
+      }
+    }
+    say('サイトに書き込み中…');
+    const enc8 = o => new TextEncoder().encode(JSON.stringify(o, null, 1) + '\n');
+    const l2 = { ...locked, files: s2.map(m => m.f).sort(), list: await Lock.b64(await Lock.seal(locked.pub, new TextEncoder().encode(JSON.stringify(s2)))) };
+    await file('models.json', enc8(p2)); await file('locked.json', enc8(l2));
+    const base = await gh('/git/commits/' + head), t = await post('/git/trees', { base_tree: base.tree.sha, tree });
+    const c = await post('/git/commits', { message: '公開設定を変更', tree: t.sha, parents: [head] });
+    await post('/git/refs/heads/main', { sha: c.sha, force: false }, 'PATCH');
+    head = c.sha; pub = p2; locked = l2; secret = s2;
+    say('反映しました。サイトに出るまで1〜2分かかります。'); rows();
+  } catch (e) { say(explain(e) + ' 設定は変わっていません。', true); rows(); }
+}
+$('apply').addEventListener('click', apply);
+const t0 = localStorage.getItem(TOK); if (t0) { $('token').value = t0; $('keepTok').checked = true; $('login').requestSubmit(); }
+</script></body></html>

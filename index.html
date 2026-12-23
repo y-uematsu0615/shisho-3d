@@ -32,7 +32,7 @@ h1 { margin: 0; font-size: 22px; letter-spacing: .03em; text-wrap: balance; }
 .body { padding: 12px 14px 14px; display: grid; gap: 4px; min-width: 0; }
 .kind { font-size: 12px; color: var(--muted); letter-spacing: .06em; }
 .code { font-family: var(--font-data); font-size: 18px; font-weight: 500; display: flex; align-items: center; gap: 8px; }
-.tag { font-family: var(--font-ui); font-size: 12px; font-weight: 700; border: 1.5px solid currentColor; border-radius: 3px; padding: 0 6px; }
+.tag { flex: none; white-space: nowrap; font-family: var(--font-ui); font-size: 12px; font-weight: 700; border: 1.5px solid currentColor; border-radius: 3px; padding: 0 6px; }
 .tag.fix { color: var(--fix); } .tag.mov { color: var(--mov); }
 .spec { font-family: var(--font-data); font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .beh { font-size: 12px; line-height: 1.6; margin-top: 4px; }
@@ -48,6 +48,12 @@ h2 small { font-size: 12px; font-weight: 400; color: var(--muted); }
 .off .st { font-family: var(--font-data); font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .off .note { font-size: 12px; color: var(--muted); }
 .card.saved .kind::after { content: "　保存済み"; color: var(--accent); }
+[hidden] { display: none !important; }
+.list { display: grid; gap: 20px; }
+.tag.lock { color: #b3432f; }
+.off input[type=password] { font: inherit; color: var(--ink); background: var(--bg); border: 1.5px solid var(--line); border-radius: 4px; min-height: 40px; padding: 0 10px; width: 14em; max-width: 100%; }
+.off .keep { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+.foot { font-size: 12px; } .foot a { color: var(--muted); }
 </style></head><body>
 <div class="wrap">
   <header>
@@ -58,265 +64,18 @@ h2 small { font-size: 12px; font-weight: 400; color: var(--muted); }
     <div class="off-row"><button id="saveAll" type="button">全モデルをオフライン保存</button><span class="st" id="st">確認中…</span></div>
     <div class="note">ネットにつながっている所で一度押すと、以後は機内モードでも開けます（合計 約 100 MB）。iPad・iPhone は、共有ボタン →「ホーム画面に追加」してから保存してください。Safari のタブのままだと、しばらく開かないと iOS が保存を消すことがあります。</div>
   </section>
-  <h2>実寸図面モデル <small>日本支承協会 標準設計図などの寸法</small></h2>
-  <main class="grid">
-    <a class="card" href="BPB-400M.html" data-f="BPB-400M.html">
-      <img src="thumbs/BPB-400M.jpg" alt="" loading="lazy" width="480" height="358">
-      <div class="body">
-        <div class="kind">密閉ゴム支承板支承</div>
-        <div class="code">BP・B-400M<span class="tag mov">可動</span></div>
-        <div class="spec">R 400 kN ／ 全移動可能量 110 mm</div>
-        <div class="beh">挙動：鉛直・橋軸方向の移動・橋軸直角・上揚力・回転</div>
-      </div>
-    </a>
-    <a class="card" href="BPB-5000-2dir.html" data-f="BPB-5000-2dir.html">
-      <img src="thumbs/BPB-5000-2dir.jpg" alt="" loading="lazy" width="480" height="358">
-      <div class="body">
-        <div class="kind">2方向移動型 密閉ゴム支承板支承</div>
-        <div class="code">BP・B 5000kN<span class="tag mov">可動</span></div>
-        <div class="spec">R 5000 kN ／ 全移動可能量 橋軸・橋直 ±300 mm</div>
-        <div class="beh">分解・断面のみ（挙動なし）</div>
-      </div>
-    </a>
-    <a class="card" href="BPB-400F.html" data-f="BPB-400F.html">
-      <img src="thumbs/BPB-400F.jpg" alt="" loading="lazy" width="480" height="358">
-      <div class="body">
-        <div class="kind">密閉ゴム支承板支承</div>
-        <div class="code">BP・B-400F<span class="tag fix">固定</span></div>
-        <div class="spec">R 400 kN ／ RH1e 463 kN</div>
-        <div class="beh">挙動：鉛直・橋軸方向・橋軸直角・上揚力・回転</div>
-      </div>
-    </a>
-    <a class="card" href="RB-500F.html" data-f="RB-500F.html">
-      <img src="thumbs/RB-500F.jpg" alt="" loading="lazy" width="480" height="358">
-      <div class="body">
-        <div class="kind">タイプBゴム支承</div>
-        <div class="code">RB-500F<span class="tag fix">固定</span></div>
-        <div class="spec">R 500 kN ／ NR 11 mm × 4層</div>
-        <div class="beh">挙動：鉛直・橋軸方向・橋軸直角・回転</div>
-      </div>
-    </a>
-    <a class="card" href="RB-430M.html" data-f="RB-430M.html">
-      <img src="thumbs/RB-430M.jpg" alt="" loading="lazy" width="480" height="358">
-      <div class="body">
-        <div class="kind">タイプBゴム支承</div>
-        <div class="code">RB-430M<span class="tag mov">可動</span></div>
-        <div class="spec">R 430 kN ／ 設計移動量 ±35 mm</div>
-        <div class="beh">挙動：鉛直・橋軸方向の移動・橋軸直角・回転</div>
-      </div>
-    </a>
-  </main>
-  <h2>損傷の進行 <small>テスト版。段階は土木研究所の研究（BP・A支承・ゴム支承が対象、仮説）による。BP・Bはそれを当てはめたもので、⑤〜⑦は支承交換をせず放置した場合の講師の想定。水の入り方・錆の場所・量と速さは推定。伸縮装置は止水ゴムの損傷から漏水まで（損傷の種類は寒地土研・国交省の資料、順序は推定）</small></h2>
-  <main class="grid">
-    <a class="card" href="BPB-400M-damage.html" data-f="BPB-400M-damage.html">
-      <img src="thumbs/BPB-400M-damage.jpg" alt="" loading="lazy" width="480" height="358">
-      <div class="body">
-        <div class="kind">密閉ゴム支承板支承 損傷の進行</div>
-        <div class="code">BP・B-400M<span class="tag mov">可動</span></div>
-        <div class="spec">シールリング損傷 → 浸水 → 腐食 → 固着 → 縁の欠損 → 滑り板の抜け落ち → 中間プレートのずれ</div>
-        <div class="beh">橋軸方向の断面で段階ごとに再生</div>
-      </div>
-    </a>
-    <a class="card" href="BP-A-damage.html" data-f="BP-A-damage.html">
-      <img src="thumbs/BP-A-damage.jpg" alt="" loading="lazy" width="480" height="358">
-      <div class="body">
-        <div class="kind">高力黄銅支承板支承 損傷の進行</div>
-        <div class="code">BP・A<span class="tag mov">可動</span> <span class="tag est">推定</span></div>
-        <div class="spec">シールリングの損傷 → 水の浸入 → 腐食による可動量低下 → 可動部の固着</div>
-        <div class="beh">橋軸方向の断面で段階ごとに再生</div>
-      </div>
-    </a>
-    <a class="card" href="mageba-damage.html" data-f="mageba-damage.html">
-      <img src="thumbs/mageba-damage.jpg" alt="" loading="lazy" width="480" height="358">
-      <div class="body">
-        <div class="kind">モジュラー型伸縮装置 損傷の進行</div>
-        <div class="code">マゲバ マルチタイプ<span class="tag est">推定</span></div>
-        <div class="spec">土砂の堆積 → 止水ゴムの破断 → 漏水 → 腐食 → ステンレス板の膨れ・割れ → がたつき → ミドルビームの亀裂</div>
-        <div class="beh">端面と、ミドルビーム手前の断面で段階ごとに再生</div>
-      </div>
-    </a>
-  </main>
-  <h2>伸縮装置</h2>
-  <div class="grid">
-    <a class="card" href="mageba.html" data-f="mageba.html">
-      <img src="thumbs/mageba.jpg" alt="" loading="lazy" width="480" height="358">
-      <div class="body">
-        <div class="kind">モジュラー型伸縮装置</div>
-        <div class="code">マゲバ マルチタイプ</div>
-        <div class="spec">遊間 0〜80 mm/セル ／ 設計伸縮量 233.2 mm</div>
-        <div class="beh">動き：伸縮・橋軸直角・鉛直・3軸まわり</div>
-      </div>
-    </a>
-    <a class="card" href="mageba-compri.html" data-f="mageba-compri.html">
-      <img src="thumbs/mageba-compri.jpg" alt="" loading="lazy" width="480" height="358">
-      <div class="body">
-        <div class="kind">マゲバ ビーム間のコンプリゴム</div>
-        <div class="code">コンプリゴム<span class="tag est">推定</span></div>
-        <div class="spec">断面のイメージ図 ／ 遊間 40〜80 mm</div>
-        <div class="beh">遊間スライダーで変形（60未満は盛り上がり・落ち込みの2種類）</div>
-      </div>
-    </a>
-    <a class="card" href="maurer-joint.html" data-f="maurer-joint.html">
-      <img src="thumbs/maurer-joint.jpg" alt="" loading="lazy" width="480" height="358">
-      <div class="body">
-        <div class="kind">マウラージョイント</div>
-        <div class="code">日本鋳造 E-320</div>
-        <div class="spec">遊間 0〜80 mm/セル ／ 伸縮量 320 mm</div>
-        <div class="beh">遊間スライダーで開閉</div>
-      </div>
-    </a>
-    <a class="card" href="maurer-swivel.html" data-f="maurer-swivel.html">
-      <img src="thumbs/maurer-swivel.jpg" alt="" loading="lazy" width="480" height="358">
-      <div class="body">
-        <div class="kind">マウラースイベルジョイント</div>
-        <div class="code">日本鋳造 ES-320</div>
-        <div class="spec">遊間 0〜80 mm/セル ／ 伸縮量 320 mm（全方向）</div>
-        <div class="beh">遊間スライダーで開閉</div>
-      </div>
-    </a>
+  <div id="lockbar" class="off" hidden>
+    <form class="off-row" id="unlock"><label for="pw">非公開のモデルを見る</label><input id="pw" type="password" autocomplete="current-password" placeholder="合言葉" required><button type="submit">開く</button><label class="keep"><input type="checkbox" id="keep">この端末で記憶</label></form>
+    <div class="off-row" id="unlocked" hidden><span>非公開のモデルも表示しています</span><button type="button" id="relock">閉じる</button></div>
+    <span class="st" id="lst" role="status"></span>
   </div>
-  <h2>構造図モデル <small>支承構造・分解図より。寸法の大半は推定で、図面との照合は未了（保留中）</small></h2>
-  <div class="grid">
-    <a class="card" href="S01.html" data-f="S01.html">
-      <img src="thumbs/S01.jpg" alt="" loading="lazy" width="480" height="358">
-      <div class="body">
-        <div class="kind">高力黄銅支承板支承</div>
-        <div class="code">BP・A<span class="tag est">推定</span></div>
-        <div class="spec">図1　寸法の大半は推定</div>
-        <div class="beh">挙動：鉛直・橋軸方向・橋軸直角・上揚力・回転</div>
-      </div>
-    </a>
-    <a class="card" href="S04.html" data-f="S04.html">
-      <img src="thumbs/S04.jpg" alt="" loading="lazy" width="480" height="358">
-      <div class="body">
-        <div class="kind">BP・B支承</div>
-        <div class="code">2方向移動型<span class="tag est">推定</span></div>
-        <div class="spec">図4　寸法の大半は推定</div>
-        <div class="beh">挙動：鉛直・橋軸方向の移動・橋軸直角の移動・回転</div>
-      </div>
-    </a>
-    <a class="card" href="S05.html" data-f="S05.html">
-      <img src="thumbs/S05.jpg" alt="" loading="lazy" width="480" height="358">
-      <div class="body">
-        <div class="kind">BP・B支承</div>
-        <div class="code">負反力支持型<span class="tag est">推定</span></div>
-        <div class="spec">図5　寸法の大半は推定</div>
-        <div class="beh">挙動：鉛直・橋軸方向の移動・上揚力（負反力）・回転</div>
-      </div>
-    </a>
-    <a class="card" href="S06.html" data-f="S06.html">
-      <img src="thumbs/S06.jpg" alt="" loading="lazy" width="480" height="358">
-      <div class="body">
-        <div class="kind">ピン支承</div>
-        <div class="code">支圧型<span class="tag est">推定</span></div>
-        <div class="spec">図6　外形は実橋の支承詳細図、内部は推定</div>
-        <div class="beh">挙動：鉛直・橋軸方向・橋軸直角・回転</div>
-      </div>
-    </a>
-    <a class="card" href="S07.html" data-f="S07.html">
-      <img src="thumbs/S07.jpg" alt="" loading="lazy" width="480" height="358">
-      <div class="body">
-        <div class="kind">ピン支承</div>
-        <div class="code">せん断型<span class="tag est">推定</span></div>
-        <div class="spec">図7　寸法の大半は推定</div>
-        <div class="beh">挙動：鉛直・橋軸方向・橋軸直角・上揚力・回転</div>
-      </div>
-    </a>
-    <a class="card" href="S08.html" data-f="S08.html">
-      <img src="thumbs/S08.jpg" alt="" loading="lazy" width="480" height="358">
-      <div class="body">
-        <div class="kind">ピボット支承</div>
-        <div class="code">ピボット支承<span class="tag est">推定</span></div>
-        <div class="spec">図8　寸法の大半は推定</div>
-        <div class="beh">挙動：鉛直・水平力・回転（橋軸方向）・回転（橋軸直角）</div>
-      </div>
-    </a>
-    <a class="card" href="S09.html" data-f="S09.html">
-      <img src="thumbs/S09.jpg" alt="" loading="lazy" width="480" height="358">
-      <div class="body">
-        <div class="kind">普通鋼ピンローラー支承</div>
-        <div class="code">普通鋼ピンローラー支承<span class="tag est">推定</span></div>
-        <div class="spec">図9　外形は実橋寸法、内部は推定</div>
-        <div class="beh">挙動：鉛直・橋軸方向の移動・橋軸直角・回転</div>
-      </div>
-    </a>
-    <a class="card" href="S10.html" data-f="S10.html">
-      <img src="thumbs/S10.jpg" alt="" loading="lazy" width="480" height="358">
-      <div class="body">
-        <div class="kind">高硬度ピンローラー支承</div>
-        <div class="code">高硬度ピンローラー支承<span class="tag est">推定</span></div>
-        <div class="spec">図10　実橋の製作図による</div>
-        <div class="beh">挙動：鉛直・橋軸方向の移動・橋軸直角・上揚力・回転</div>
-      </div>
-    </a>
-    <a class="card" href="S11.html" data-f="S11.html">
-      <img src="thumbs/S11.jpg" alt="" loading="lazy" width="480" height="358">
-      <div class="body">
-        <div class="kind">1本ローラー支承</div>
-        <div class="code">1本ローラー支承<span class="tag est">推定</span></div>
-        <div class="spec">図11　寸法の大半は推定</div>
-        <div class="beh">挙動：鉛直・橋軸方向の移動・橋軸直角・上揚力・回転</div>
-      </div>
-    </a>
-    <a class="card" href="S12.html" data-f="S12.html">
-      <img src="thumbs/S12.jpg" alt="" loading="lazy" width="480" height="358">
-      <div class="body">
-        <div class="kind">ピボットローラー支承</div>
-        <div class="code">ピボットローラー支承<span class="tag est">推定</span></div>
-        <div class="spec">図12　寸法の大半は推定</div>
-        <div class="beh">挙動：鉛直・橋軸方向の移動・橋軸直角・回転（橋軸方向）・回転（橋軸直角）</div>
-      </div>
-    </a>
-    <a class="card" href="S13.html" data-f="S13.html">
-      <img src="thumbs/S13.jpg" alt="" loading="lazy" width="480" height="358">
-      <div class="body">
-        <div class="kind">線支承</div>
-        <div class="code">線支承<span class="tag est">推定</span></div>
-        <div class="spec">図13　寸法の大半は推定</div>
-        <div class="beh">挙動：鉛直・橋軸方向・橋軸直角・上揚力・回転</div>
-      </div>
-    </a>
-    <a class="card" href="S14.html" data-f="S14.html">
-      <img src="thumbs/S14.jpg" alt="" loading="lazy" width="480" height="358">
-      <div class="body">
-        <div class="kind">ゴム支承</div>
-        <div class="code">パッド型<span class="tag est">推定</span></div>
-        <div class="spec">図14　寸法の大半は推定</div>
-        <div class="beh">挙動：鉛直・橋軸方向の移動・橋軸直角・回転</div>
-      </div>
-    </a>
-    <a class="card" href="S16.html" data-f="S16.html">
-      <img src="thumbs/S16.jpg" alt="" loading="lazy" width="480" height="358">
-      <div class="body">
-        <div class="kind">ゴム支承</div>
-        <div class="code">分散・免震型<span class="tag est">推定</span></div>
-        <div class="spec">図16　寸法の大半は推定</div>
-        <div class="beh">挙動：鉛直・橋軸方向の移動・橋軸直角・地震時・回転</div>
-      </div>
-    </a>
-    <a class="card" href="S17.html" data-f="S17.html">
-      <img src="thumbs/S17.jpg" alt="" loading="lazy" width="480" height="358">
-      <div class="body">
-        <div class="kind">機能分離型支承</div>
-        <div class="code">バッファー横置き<span class="tag est">推定</span></div>
-        <div class="spec">図17　寸法の大半は推定</div>
-        <div class="beh">挙動：橋軸方向・橋軸直角</div>
-      </div>
-    </a>
-    <a class="card" href="S18.html" data-f="S18.html">
-      <img src="thumbs/S18.jpg" alt="" loading="lazy" width="480" height="358">
-      <div class="body">
-        <div class="kind">機能分離型支承</div>
-        <div class="code">バッファー縦置き<span class="tag est">推定</span></div>
-        <div class="spec">図18　寸法の大半は推定</div>
-        <div class="beh">挙動：鉛直・橋軸方向・橋軸直角・回転</div>
-      </div>
-    </a>
-  </div>
+  <div id="list" class="list"></div>
   <div class="how"><b>使い方：</b>この URL を送れば、Claude もログインも不要で開けます。横向きにすると模型が大きく表示されます。モデルを直したときは同じ URL のまま更新され、保存済みのものも次にネットにつないだとき自動で新しくなります。</div>
+  <div class="foot"><a href="admin.html">公開設定</a></div>
 </div>
+<script src="lock.js"></script>
 <script>
-const MODELS = ["BPB-400M.html", "BPB-5000-2dir.html", "BPB-400M-damage.html", "BP-A-damage.html", "mageba-damage.html", "BPB-400F.html", "RB-500F.html", "RB-430M.html", "mageba.html", "mageba-compri.html", "maurer-joint.html", "maurer-swivel.html", "S01.html", "S04.html", "S05.html", "S06.html", "S07.html", "S08.html", "S09.html", "S10.html", "S11.html", "S12.html", "S13.html", "S14.html", "S16.html", "S17.html", "S18.html"];
+let MODELS = [];
 const btn = document.getElementById('saveAll'), st = document.getElementById('st');
 const ok = 'serviceWorker' in navigator && 'caches' in window && (location.protocol === 'https:' || location.hostname === 'localhost');
 async function cacheName() { const ks = await caches.keys(); return ks.filter(k => k.startsWith('shisho-')).pop() || null; }
@@ -339,7 +98,40 @@ btn.addEventListener('click', async () => {
   } catch (e) { st.textContent = '保存できませんでした：' + (e && e.message || e); }
   btn.disabled = false;
 });
-if (ok) navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(refresh).catch(e => { st.textContent = '保存機能を開始できませんでした'; });
-else refresh();
+// cards come from models.json; private ones (locked.json) appear only after the passphrase
+const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function card(m, sec) {
+  const lock = !!sec, f = lock ? Lock.encPath(m.f) : m.f;
+  return `<a class="card" href="${lock ? 'open.html?f=' + encodeURIComponent(m.f) : esc(m.f)}" data-f="${esc(f)}">
+      <img src="${lock ? esc(m.thumb) : 'thumbs/' + esc(m.f.replace(/\.html$/, '')) + '.jpg'}" alt="" loading="lazy" width="480" height="358">
+      <div class="body"><div class="kind">${esc(m.kind)}</div>
+        <div class="code">${esc(m.name)}${m.tags.map(t => `<span class="tag ${esc(t[0])}">${esc(t[1])}</span>`).join('')}${lock ? '<span class="tag lock">非公開</span>' : ''}</div>
+        <div class="spec">${esc(m.spec)}</div><div class="beh">${esc(m.beh)}</div></div></a>`;
+}
+let pub = null, locked = null;
+async function show() {
+  const priv = await Lock.list(locked).catch(() => null), box = document.getElementById('list');
+  MODELS = [];
+  box.innerHTML = pub.sections.map(x => {
+    const all = x.models.map(m => [m, 0]).concat((priv || []).filter(m => m.sec === x.title).map(m => [m, 1])).sort((p, q) => p[0].o - q[0].o);
+    if (!all.length) return '';
+    all.forEach(([m, l]) => MODELS.push(l ? Lock.encPath(m.f) : m.f));
+    return `<h2>${esc(x.title)}${x.note ? ` <small>${esc(x.note)}</small>` : ''}</h2><div class="grid">${all.map(([m, l]) => card(m, l)).join('')}</div>`;
+  }).join('');
+  const has = locked.files.length > 0;
+  document.getElementById('lockbar').hidden = !has;
+  document.getElementById('unlock').hidden = !!priv; document.getElementById('unlocked').hidden = !priv;
+  refresh();
+}
+document.getElementById('unlock').addEventListener('submit', async e => {
+  e.preventDefault(); const st = document.getElementById('lst'), pw = document.getElementById('pw'); st.textContent = '確認中…';
+  try { await Lock.unlock(locked, pw.value, document.getElementById('keep').checked); pw.value = ''; st.textContent = ''; await show(); }
+  catch (err) { st.textContent = '合言葉が違います'; }
+});
+document.getElementById('relock').addEventListener('click', () => { Lock.forget(); show(); });
+const ready = Promise.all([Lock.json('models.json'), Lock.json('locked.json')]).then(([p, l]) => { pub = p; locked = l; return show(); })
+  .catch(() => { document.getElementById('list').textContent = '一覧を読み込めませんでした。通信を確認して開き直してください。'; });
+if (ok) navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(() => ready).then(refresh).catch(e => { st.textContent = '保存機能を開始できませんでした'; });
+else ready.then(refresh);
 </script>
 </body></html>

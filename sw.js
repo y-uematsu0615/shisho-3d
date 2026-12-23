@@ -1,9 +1,32 @@
 // Offline support. Shell (index, icons, thumbnails) is precached; each model HTML is cached when opened
 // or when 「全モデルをオフライン保存」 is pressed. Models: cache first, refreshed in the background.
-const VER = 'shisho-24fd74b300bd';
-const SHELL = ["./", "index.html", "manifest.webmanifest", "icon-180.png", "icon-512.png", "thumbs/BPB-400M.jpg", "thumbs/BPB-5000-2dir.jpg", "thumbs/BPB-400M-damage.jpg", "thumbs/BP-A-damage.jpg", "thumbs/mageba-damage.jpg", "thumbs/BPB-400F.jpg", "thumbs/RB-500F.jpg", "thumbs/RB-430M.jpg", "thumbs/mageba.jpg", "thumbs/mageba-compri.jpg", "thumbs/maurer-joint.jpg", "thumbs/maurer-swivel.jpg", "thumbs/S01.jpg", "thumbs/S04.jpg", "thumbs/S05.jpg", "thumbs/S06.jpg", "thumbs/S07.jpg", "thumbs/S08.jpg", "thumbs/S09.jpg", "thumbs/S10.jpg", "thumbs/S11.jpg", "thumbs/S12.jpg", "thumbs/S13.jpg", "thumbs/S14.jpg", "thumbs/S16.jpg", "thumbs/S17.jpg", "thumbs/S18.jpg"];
+const VER = 'shisho-8f54fe9b11b7';
+const SHELL = ["./", "index.html", "lock.js", "open.html", "admin.html", "manifest.webmanifest", "icon-180.png", "icon-512.png"];
+const LISTS = ["models.json", "locked.json"];   // which models are public / private: always asked from the network first
+const name = p => p.slice(p.lastIndexOf('/') + 1);
+// drop saved copies of models that are no longer public (models.json) or no longer private (locked.json)
+async function purge(cache, which, list) {
+  const keep = new Set(which === 'models.json' ? list.sections.flatMap(x => x.models.map(m => m.f)) : list.files);
+  for (const req of await cache.keys()) {
+    const p = new URL(req.url).pathname, n = name(p);
+    if (which === 'models.json') {
+      if (/\/thumbs\//.test(p) ? !keep.has(n.replace(/\.jpg$/, '.html')) : /\.html$/.test(n) && !SHELL.includes(n) && !keep.has(n)) await cache.delete(req);
+    } else if (/\.enc$/.test(n) && !keep.has(n.replace(/\.enc$/, '.html'))) await cache.delete(req);
+  }
+}
+async function loadList(cache, key) {
+  const r = await fetch(key, { cache: 'no-cache' });
+  if (r.ok) { await cache.put(key, r.clone()); await purge(cache, name(key), await r.clone().json()).catch(() => {}); }
+  return r;
+}
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(VER).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  e.waitUntil((async () => {
+    const c = await caches.open(VER);
+    await c.addAll(SHELL.concat(LISTS));
+    const m = await (await c.match('models.json')).json();
+    await Promise.allSettled(m.sections.flatMap(x => x.models).map(x => c.add('thumbs/' + x.f.replace(/\.html$/, '.jpg'))));
+    self.skipWaiting();
+  })());
 });
 self.addEventListener('activate', e => {
   // carry saved models over from the previous version, then refresh them in the background
@@ -14,9 +37,10 @@ self.addEventListener('activate', e => {
       for (const req of await old.keys()) if (!(await cur.match(req))) { const r = await old.match(req); if (r) await cur.put(req, r); }
       await caches.delete(k);
     }
+    for (const l of LISTS) { const r = await cur.match(l); if (r) await purge(cur, l, await r.json()).catch(() => {}); }
     await self.clients.claim();
-    for (const req of await cur.keys()) if (/\.html$/.test(new URL(req.url).pathname) && !/index\.html$/.test(req.url))
-      fetch(req, { cache: 'reload' }).then(r => r.ok && cur.put(req, r)).catch(() => {});
+    for (const req of await cur.keys()) if (/\.html$/.test(new URL(req.url).pathname) && !SHELL.includes(name(new URL(req.url).pathname)))
+      fetch(req, { cache: 'reload' }).then(r => r.ok ? cur.put(req, r) : r.status === 404 && cur.delete(req)).catch(() => {});
   })());
 });
 self.addEventListener('fetch', e => {
@@ -30,9 +54,12 @@ self.addEventListener('fetch', e => {
       try { const r = await fetch(e.request); if (r.ok) cache.put(key, r.clone()); return r; }
       catch (err) { return (await cache.match(key)) || (await cache.match('./')) || Response.error(); }
     }
+    if (LISTS.includes(name(key))) {
+      try { return await loadList(cache, key); } catch (err) { return (await cache.match(key)) || Response.error(); }
+    }
     const hit = await cache.match(key);
-    const net = fetch(e.request).then(r => { if (r.ok) cache.put(key, r.clone()); return r; });
-    if (hit) { e.waitUntil(net.catch(() => {})); return hit; }
+    const net = fetch(e.request).then(r => { if (r.ok) cache.put(key, r.clone()); else if (r.status === 404) cache.delete(key); return r; });
+    if (hit && e.request.cache !== 'reload') { e.waitUntil(net.catch(() => {})); return hit; }
     return net;
   })());
 });

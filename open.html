@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="ja"><head><meta name="robots" content="noindex, nofollow, noarchive"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>非公開モデル</title>
+<style>body{margin:0;min-height:100vh;display:grid;place-content:center;gap:12px;padding:20px;font:14px/1.7 "Hiragino Sans","Yu Gothic",sans-serif;background:#eef0f2;color:#1c2329}a{color:#1f6fb2}
+@media (prefers-color-scheme:dark){body{background:#12171b;color:#e3e8ec}a{color:#6cb2ee}}</style></head>
+<body><div id="m" role="status">開いています…</div><a href="./">‹ 一覧</a>
+<script src="lock.js"></script>
+<script>
+(async () => {
+  const say = t => { document.getElementById('m').textContent = t; }, f = new URLSearchParams(location.search).get('f') || '';
+  try {
+    if (!/^[\w-]+\.html$/.test(f)) return say('モデルの指定がありません。');
+    const L = await Lock.json('locked.json'), k = Lock.kept(L);
+    if (!L.files.includes(f)) { location.replace(f); return; }          // it is public now
+    if (!k) return say('非公開のモデルです。一覧で合言葉を入れてから開いてください。');
+    const get = async opt => { const r = await fetch(Lock.encPath(f), opt); if (!r.ok) throw 0; return new TextDecoder().decode(await Lock.open(k, await r.arrayBuffer())); };
+    const html = await get().catch(() => get({ cache: 'reload' }));   // a saved copy may be sealed with an older key
+    document.open(); document.write(html); document.close();
+  } catch (e) { say('開けませんでした。通信を確認するか、一覧から開き直してください。'); }
+})();
+</script></body></html>
